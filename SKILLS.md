@@ -161,3 +161,13 @@ it can be copied into a future project, or handed to an AI coding agent as instr
 - [ ] Each tab checked in the running app with live data, light and dark.
 - [ ] Screenshots refreshed.
 - [ ] `.env` not committed; `.env.example` up to date.
+
+---
+
+## 8. Lesson: test on the Python your users actually have
+
+macOS ships Python 3.9 as `python3`. FastAPI evaluates route type hints at runtime, so
+`str | None` in a route signature crashes on 3.9 even with `from __future__ import
+annotations`. Use `Optional[str]` in anything FastAPI or Pydantic inspects, avoid
+`zip(strict=...)`, set ruff's `target-version` to the oldest Python you support, and run
+CI on a matrix that includes it.

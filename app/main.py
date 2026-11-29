@@ -5,7 +5,7 @@ import asyncio
 from builtins import zip as zip_items  # `zip` is also a query parameter name below
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -47,7 +47,7 @@ async def bad_input(_: Request, exc: ValueError) -> JSONResponse:
     return JSONResponse({"error": str(exc), "source": "input"}, status_code=400)
 
 
-def area_from(level: str, state: str | None, county: str | None, zip_code: str | None) -> Area:
+def area_from(level: str, state: Optional[str], county: Optional[str], zip_code: Optional[str]) -> Area:
     return Area(level, state or None, county or None, zip_code or None)
 
 
@@ -90,8 +90,8 @@ async def metrics() -> dict[str, Any]:
 
 # --------------------------------------------------------------------------- demographics
 @app.get("/api/profile")
-async def profile(level: str = "state", state: str | None = None, county: str | None = None,
-                  zip: str | None = Query(None, alias="zip")) -> dict[str, Any]:
+async def profile(level: str = "state", state: Optional[str] = None, county: Optional[str] = None,
+                  zip: Optional[str] = Query(None, alias="zip")) -> dict[str, Any]:
     area = area_from(level, state, county, zip)
     main = await census.profile(area)
     parents = await _gather_soft(*(census.profile(p) for p in area.parents()))
@@ -99,7 +99,7 @@ async def profile(level: str = "state", state: str | None = None, county: str | 
 
 
 @app.get("/api/map")
-async def metric_map(metric: str, level: str = "state", state: str | None = None) -> dict[str, Any]:
+async def metric_map(metric: str, level: str = "state", state: Optional[str] = None) -> dict[str, Any]:
     if metric not in census.METRICS:
         raise ValueError(f"unknown metric {metric!r}")
     if level == "county":
@@ -114,22 +114,22 @@ async def naics() -> list[dict[str, str]]:
     return await census.naics_codes()
 
 
-def _per_10k(estab: float | None, pop: float | None) -> float | None:
+def _per_10k(estab: Optional[float], pop: Optional[float]) -> Optional[float]:
     if estab is None or not pop:
         return None
     return round(estab / pop * 10000, 2)
 
 
 @app.get("/api/business")
-async def business(naics: str, level: str = "state", state: str | None = None,
-                   county: str | None = None, zip: str | None = Query(None, alias="zip")) -> dict[str, Any]:
+async def business(naics: str, level: str = "state", state: Optional[str] = None,
+                   county: Optional[str] = None, zip: Optional[str] = Query(None, alias="zip")) -> dict[str, Any]:
     area = area_from(level, state, county, zip)
     areas = [area, *area.parents()]
     summaries = await _gather_soft(*(census.business_summary(a, naics) for a in areas))
     profiles = await _gather_soft(*(census.profile(a) for a in areas))
     sizes, nonemp = await _gather_soft(census.size_classes(area, naics), census.nonemployers(area, naics))
     rows = []
-    for a, s, p in zip_items(areas, summaries, profiles, strict=True):
+    for a, s, p in zip_items(areas, summaries, profiles):  # noqa: B905 (strict= needs Python 3.10)
         if s is None:
             continue
         pop = p["metrics"]["population"] if p else None
@@ -144,7 +144,7 @@ async def business(naics: str, level: str = "state", state: str | None = None,
 
 
 @app.get("/api/business/map")
-async def business_map(naics: str, level: str = "state", state: str | None = None) -> dict[str, Any]:
+async def business_map(naics: str, level: str = "state", state: Optional[str] = None) -> dict[str, Any]:
     if level == "county":
         Area("state", state)
     biz, pop = await asyncio.gather(census.industry_by_geography(naics, level, state),
@@ -160,21 +160,21 @@ async def business_map(naics: str, level: str = "state", state: str | None = Non
 
 
 @app.get("/api/sectors")
-async def sectors(level: str = "state", state: str | None = None, county: str | None = None,
-                  zip: str | None = Query(None, alias="zip")) -> list[dict[str, Any]]:
+async def sectors(level: str = "state", state: Optional[str] = None, county: Optional[str] = None,
+                  zip: Optional[str] = Query(None, alias="zip")) -> list[dict[str, Any]]:
     return await census.top_sectors(area_from(level, state, county, zip))
 
 
 # --------------------------------------------------------------------------- trends
 @app.get("/api/trends/bls")
-async def trends_bls(level: str = "state", state: str | None = None, county: str | None = None,
+async def trends_bls(level: str = "state", state: Optional[str] = None, county: Optional[str] = None,
                      years: int = 10) -> dict[str, Any]:
     return await bls.unemployment(area_from(level, state, county, None), max(1, min(years, 20)))
 
 
 @app.get("/api/trends/fred/presets")
-async def fred_presets(level: str = "state", state: str | None = None,
-                       county: str | None = None) -> list[dict[str, str]]:
+async def fred_presets(level: str = "state", state: Optional[str] = None,
+                       county: Optional[str] = None) -> list[dict[str, str]]:
     return fred.preset_series(area_from(level, state, county, None))
 
 
@@ -184,8 +184,8 @@ async def trends_fred(series_id: str, start: str = "2010-01-01") -> dict[str, An
 
 
 @app.get("/api/trends/bea")
-async def trends_bea(level: str = "state", state: str | None = None,
-                     county: str | None = None) -> dict[str, Any]:
+async def trends_bea(level: str = "state", state: Optional[str] = None,
+                     county: Optional[str] = None) -> dict[str, Any]:
     return await bea.income_history(area_from(level, state, county, None))
 
 

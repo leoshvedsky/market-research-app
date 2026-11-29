@@ -44,7 +44,7 @@ of scope for this version.
 
 ## Quick start
 
-Requires Python 3.10 or newer.
+Requires Python 3.9 or newer (the version that ships with recent macOS works).
 
 ```bash
 git clone https://github.com/leoshvedsky/market-research-app.git

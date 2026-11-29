@@ -95,7 +95,7 @@ def rows_to_dicts(data: list[list[str]]) -> list[dict[str, str]]:
     if not data:
         return []
     header, *rows = data
-    return [dict(zip(header, r, strict=False)) for r in rows]
+    return [dict(zip(header, r)) for r in rows]  # noqa: B905
 
 
 async def census(path: str, get: list[str], geo: dict[str, str],
