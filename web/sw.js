@@ -1,7 +1,7 @@
 // Minimal service worker: makes the dashboard installable as a desktop app (PWA)
 // and lets the app shell open offline. Data requests always go to the network;
 // the local server already caches agency responses on disk.
-const SHELL = "shell-v1";
+const SHELL = "shell-v2";
 const FILES = ["/", "/styles.css", "/app.js", "/icon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES))));

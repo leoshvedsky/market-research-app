@@ -37,6 +37,15 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Market Research Dashboard", version="1.0.0", lifespan=lifespan)
 
 
+@app.middleware("http")
+async def no_stale_ui(request: Request, call_next):
+    """Make browsers re-check the dashboard's own files, so a `git pull` shows up on reload."""
+    response = await call_next(request)
+    if not request.url.path.startswith(("/api/", "/assets/")):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 @app.exception_handler(UpstreamError)
 async def upstream_error(_: Request, exc: UpstreamError) -> JSONResponse:
     return JSONResponse({"error": exc.message, "source": exc.source}, status_code=exc.status)

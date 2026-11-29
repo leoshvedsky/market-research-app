@@ -136,3 +136,7 @@ def test_breakdown_returns_children_sorted():
     body = r.json()
     assert [x["code"] for x in body["rows"]] == ["7225", "7224"]
     assert body["parent_of_parent"] == "72"
+
+
+def test_ui_files_are_not_cached_stale():
+    assert client.get("/app.js").headers["cache-control"] == "no-cache"
