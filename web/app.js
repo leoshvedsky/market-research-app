@@ -7,8 +7,10 @@ import mapView from "./js/views/map.js";
 import trends from "./js/views/trends.js";
 import compare from "./js/views/compare.js";
 import about from "./js/views/about.js";
+import { renderIndustryBar } from "./js/industry.js";
 
 const VIEWS = { overview, customers, competition, map: mapView, trends, compare, about };
+const USES_INDUSTRY = new Set(["customers", "competition", "map"]);
 const $ = (id) => document.getElementById(id);
 
 const state = {
@@ -86,6 +88,11 @@ export async function render() {
   $("area-name").textContent = areaLabel();
   $("area-sub").textContent = state.level === "zip" ? "ZIP Code Tabulation Area" :
     state.level === "county" ? "County" : state.level === "state" ? "State" : "Nation";
+  const bar = $("industry-bar");
+  bar.classList.toggle("hidden", !USES_INDUSTRY.has(state.tab));
+  if (USES_INDUSTRY.has(state.tab)) {
+    renderIndustryBar(bar, state.naics, (code) => { state.naics = code; render(); });
+  }
   const view = $("view");
   view.replaceChildren();
   try {

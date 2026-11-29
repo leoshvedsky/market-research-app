@@ -107,3 +107,32 @@ def test_index_and_static_served():
     assert client.get("/").status_code == 200
     assert client.get("/app.js").status_code == 200
     assert client.get("/js/views/overview.js").status_code == 200
+
+
+def test_naics_hierarchy():
+    assert census.naics_parent("722511") == "72251"
+    assert census.naics_parent("311") == "31-33"
+    assert census.naics_parent("72") is None
+    assert census.is_child("311", "31-33") and census.is_child("441", "44-45")
+    assert census.is_child("72", None) and not census.is_child("722", None)
+    assert census.is_child("7225", "722") and not census.is_child("72251", "722")
+    assert not census.is_child("00", None)
+
+
+@respx.mock
+def test_breakdown_returns_children_sorted():
+    cache.clear()
+    header = ["NAME", "NAICS2017", "NAICS2017_LABEL", "ESTAB", "EMP", "PAYANN", "zip code"]
+    rows = [
+        ["ZIP 90210", "72", "Accommodation and food services", "120", "0", "0", "90210"],
+        ["ZIP 90210", "722", "Food services and drinking places", "110", "0", "0", "90210"],
+        ["ZIP 90210", "7225", "Restaurants and other eating places", "100", "0", "0", "90210"],
+        ["ZIP 90210", "7224", "Drinking places", "10", "0", "0", "90210"],
+        ["ZIP 90210", "72251", "Restaurants", "100", "0", "0", "90210"],
+    ]
+    respx.get(url__startswith="https://api.census.gov/data/").mock(return_value=httpx.Response(200, json=[header, *rows]))
+    r = client.get("/api/business/breakdown", params={"level": "zip", "zip": "90210", "naics": "722"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert [x["code"] for x in body["rows"]] == ["7225", "7224"]
+    assert body["parent_of_parent"] == "72"

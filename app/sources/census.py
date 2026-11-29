@@ -215,26 +215,62 @@ async def size_classes(area: Area, naics: str) -> list[dict[str, Any]]:
     return [{"size": EMP_SIZE_LABELS[c], "estab": by_code.get(c, 0)} for c in EMP_SIZE_LABELS]
 
 
-async def top_sectors(area: Area) -> list[dict[str, Any]]:
-    """Two-digit NAICS sectors in the area, largest first."""
-    get = ["NAICS2017", "NAICS2017_LABEL", "ESTAB", "EMP", "PAYANN", "EMPSZES"]
-    path = f"{settings.cbp_year}/cbp"
-    try:  # Ask for sector-level rows only; fall back to all codes if the predicate is refused.
-        rows = await census(path, ["NAME", *get], _cbp_geo(area), {"INDLEVEL": "2"})
-    except UpstreamError as exc:
-        if exc.status == 401:
-            raise
-        rows = await census(path, ["NAME", *get], _cbp_geo(area), {"NAICS2017": "*"})
+def naics_level(code: str) -> int:
+    """NAICS depth: 2 sector, 3 subsector, 4 industry group, 5 industry, 6 national industry."""
+    return 2 if "-" in code else len(code)
+
+
+def naics_prefixes(code: str) -> list[str]:
+    """Range sectors such as 31-33 (Manufacturing) cover several 2-digit prefixes."""
+    if "-" in code:
+        lo, hi = code.split("-")
+        return [str(n) for n in range(int(lo), int(hi) + 1)]
+    return [code]
+
+
+def naics_parent(code: str) -> str | None:
+    """Parent code, mapping 2-digit prefixes back to their range sector (e.g. 311 -> 31-33)."""
+    if naics_level(code) <= 2:
+        return None
+    if len(code) == 3:
+        for sector in ("31-33", "44-45", "48-49"):
+            if code[:2] in naics_prefixes(sector):
+                return sector
+        return code[:2]
+    return code[:-1]
+
+
+def is_child(code: str, parent: str | None) -> bool:
+    if code in ("00", "000000") or not code.replace("-", "").isdigit():
+        return False
+    if parent in (None, "", "00"):
+        return naics_level(code) == 2
+    return naics_level(code) == naics_level(parent) + 1 and any(code.startswith(p) for p in naics_prefixes(parent))
+
+
+async def _all_industries(area: Area) -> list[dict[str, Any]]:
+    """Every NAICS code with establishments in the area (one cached call per area)."""
+    get = ["NAICS2017", "NAICS2017_LABEL", "ESTAB", "EMP", "PAYANN"]
+    rows = await _cbp(_cbp_geo(area), "*", get)
     out = []
     for r in rows:
-        code = r.get("NAICS2017", "")
         if r.get("EMPSZES", "001") != "001" or r.get("LFO", "001") != "001":
             continue
-        if len(code) == 2 and code != "00" or (len(code) == 5 and "-" in code):
-            out.append({"code": code, "label": r.get("NAICS2017_LABEL"),
-                        "estab": to_number(r.get("ESTAB")), "emp": to_number(r.get("EMP")),
-                        "payroll_k": to_number(r.get("PAYANN"))})
-    return sorted(out, key=lambda x: x["estab"] or 0, reverse=True)
+        out.append({"code": r.get("NAICS2017", ""), "label": r.get("NAICS2017_LABEL"),
+                    "estab": to_number(r.get("ESTAB")), "emp": to_number(r.get("EMP")),
+                    "payroll_k": to_number(r.get("PAYANN"))})
+    return out
+
+
+async def industry_breakdown(area: Area, parent: str | None = None) -> list[dict[str, Any]]:
+    """Sub-categories of `parent` (or all sectors) present in the area, largest first."""
+    rows = [r for r in await _all_industries(area) if is_child(r["code"], parent)]
+    return sorted(rows, key=lambda x: x["estab"] or 0, reverse=True)
+
+
+async def top_sectors(area: Area) -> list[dict[str, Any]]:
+    """Two-digit NAICS sectors in the area, largest first."""
+    return await industry_breakdown(area, None)
 
 
 async def industry_by_geography(naics: str, level: str, state: str | None) -> list[dict[str, Any]]:

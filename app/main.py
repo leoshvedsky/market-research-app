@@ -159,6 +159,15 @@ async def business_map(naics: str, level: str = "state", state: Optional[str] = 
     return {"naics": naics, "level": level, "rows": rows}
 
 
+@app.get("/api/business/breakdown")
+async def business_breakdown(naics: Optional[str] = None, level: str = "state", state: Optional[str] = None,
+                             county: Optional[str] = None,
+                             zip: Optional[str] = Query(None, alias="zip")) -> dict[str, Any]:
+    """Sub-categories of an industry (or all sectors) with establishment counts in the area."""
+    rows = await census.industry_breakdown(area_from(level, state, county, zip), naics)
+    return {"parent": naics, "parent_of_parent": census.naics_parent(naics) if naics else None, "rows": rows}
+
+
 @app.get("/api/sectors")
 async def sectors(level: str = "state", state: Optional[str] = None, county: Optional[str] = None,
                   zip: Optional[str] = Query(None, alias="zip")) -> list[dict[str, Any]]:
