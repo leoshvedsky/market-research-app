@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Market Research Dashboard</title>
+  <meta name="description" content="Descriptive market and customer research from free U.S. government data.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#1b64be">
+  <link rel="stylesheet" href="/styles.css">
+  <script>
+    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1b64be"/><path d="M8 22V14M14 22V9M20 22v-6M26 22V11" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+      <div>
+        <h1>Market Research Dashboard</h1>
+        <div class="muted small">Free public data from Census, BLS, BEA and FRED</div>
+      </div>
+    </div>
+    <form class="picker" id="picker" autocomplete="off">
+      <label class="sr-only" for="level">Geography</label>
+      <select id="level" aria-label="Geography level">
+        <option value="us">United States</option>
+        <option value="state">State</option>
+        <option value="county" selected>County</option>
+        <option value="zip">ZIP code</option>
+      </select>
+      <select id="state" aria-label="State"></select>
+      <select id="county" aria-label="County"></select>
+      <input type="text" id="zip" inputmode="numeric" maxlength="5" placeholder="ZIP" aria-label="ZIP code">
+      <button class="primary" type="submit">Show</button>
+      <button type="button" id="add-compare" title="Add this area to the Compare tab">+ Compare</button>
+      <button type="button" class="icon-btn" id="theme" title="Toggle light/dark" aria-label="Toggle light or dark theme"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+    </form>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button class="tab" role="tab" data-tab="customers">Customers</button>
+    <button class="tab" role="tab" data-tab="competition">Competition</button>
+    <button class="tab" role="tab" data-tab="map">Map &amp; rankings</button>
+    <button class="tab" role="tab" data-tab="trends">Trends</button>
+    <button class="tab" role="tab" data-tab="compare">Compare</button>
+    <button class="tab" role="tab" data-tab="about">Sources &amp; settings</button>
+  </nav>
+
+  <main>
+    <div id="key-notice"></div>
+    <div class="area-title"><h2 id="area-name">…</h2><span id="area-sub" class="muted"></span></div>
+    <section id="view" aria-live="polite"></section>
+  </main>
+
+  <footer>Descriptive statistics only. Figures are survey estimates with margins of error; see Sources for vintages.</footer>
+
+  <script src="/assets/plotly.min.js" defer></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "Market Research Dashboard",
+  "short_name": "Market Research",
+  "description": "Descriptive market and customer research from free U.S. government data.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7f9",
+  "theme_color": "#1b64be",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
