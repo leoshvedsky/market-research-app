@@ -1,7 +1,8 @@
 // Trends: how the local economy has moved (BLS unemployment, BEA income, FRED series),
-// how consumers feel (sentiment) and what they search for (Google Trends embeds).
-import { api, card, fmt, h, loading, store } from "../util.js";
-import { lineChart } from "../charts.js";
+// how consumers feel (sentiment) and what they search for (Google Trends).
+import { api, card, fmt, h, loading, store, table } from "../util.js";
+import { groupedBars, lineChart } from "../charts.js";
+import { parseTrendsCSV } from "../trendscsv.js";
 
 export default async function trends(view, { params, state }) {
   const keys = state.status?.keys || {};
@@ -54,38 +55,58 @@ async function mood(box, keys) {
   draw.forEach((d) => d());
 }
 
+const MAX_TERMS = 3; // one per series color
 const SPANS = [["today 12-m", "Past 12 months"], ["today 5-y", "Past 5 years"], ["today 3-m", "Past 90 days"], ["all", "Since 2004"]];
 
-/** Google's own embeddable charts. Google has no open API, so nothing is fetched or stored here. */
+/** Google has no open API and refuses framed charts to new visitors, so this opens the search
+ *  on Google Trends and charts the CSV the person downloads there. The file stays in the browser. */
 function search(box, params, state) {
-  const postal = params.state ? state.states.find((s) => s.fips === params.state)?.postal : null;
-  const geo = postal ? `US-${postal}` : "US";
-  const place = postal ? state.states.find((s) => s.postal === postal).name : "United States";
-  const terms = h("input", { type: "text", value: store.get("searchTerms", ""), maxlength: "200", style: "width:min(420px, 100%)",
+  const st = params.state ? state.states.find((s) => s.fips === params.state) : null;
+  const geo = st ? `US-${st.postal}` : "US", place = st ? st.name : "United States";
+  const terms = h("input", { type: "text", value: store.get("searchTerms", ""), maxlength: "200", style: "width:min(360px, 100%)",
     placeholder: "e.g. coffee shop, bakery", "aria-label": "Search terms, separated by commas" });
   const span = h("select", { "aria-label": "Time range" }, SPANS.map(([v, l]) => h("option", { value: v }, l)));
+  const file = h("input", { type: "file", accept: ".csv,text/csv", "aria-label": "Google Trends CSV file" });
   const out = h("div", {});
-  const show = (e) => {
+  const open = (e) => {
     e.preventDefault();
-    const list = terms.value.split(",").map((t) => t.trim()).filter(Boolean).slice(0, 5);
+    const list = terms.value.split(",").map((t) => t.trim()).filter(Boolean).slice(0, MAX_TERMS);
     if (!list.length) { terms.focus(); return; }
     store.set("searchTerms", list.join(", "));
-    const req = { comparisonItem: list.map((keyword) => ({ keyword, geo, time: span.value })), category: 0, property: "" };
-    const link = `https://trends.google.com/trends/explore?${new URLSearchParams({ date: span.value, geo, q: list.join(",") })}`;
-    const frame = (widget, title) => h("iframe", { class: "embed", title, loading: "lazy", referrerpolicy: "no-referrer",
-      src: `https://trends.google.com/trends/embed/explore/${widget}?req=${encodeURIComponent(JSON.stringify(req))}&tz=${new Date().getTimezoneOffset()}` });
-    out.replaceChildren(
-      h("div", { class: "grid cols-2" }, frame("TIMESERIES", `Search interest over time, ${place}`), frame("GEO_MAP", `Search interest by area, ${place}`)),
-      h("p", { class: "muted small" }, "Charts blank or refused? ",
-        h("a", { href: link, target: "_blank", rel: "noopener" }, "Open this search in Google Trends"), ", where you can also download a CSV."));
+    const q = Object.entries({ date: span.value, geo, q: list.join(",") }).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
+    window.open(`https://trends.google.com/trends/explore?${q}`, "_blank", "noopener");
   };
+  file.addEventListener("change", async () => {
+    if (!file.files[0]) return;
+    try {
+      drawSearch(out, parseTrendsCSV(await file.files[0].text()));
+    } catch (e) {
+      out.replaceChildren(h("div", { class: "notice small" }, e.message));
+    }
+  });
   box.replaceChildren(h("div", { class: "card", style: "margin-top:16px" },
     h("div", { class: "card-head" }, h("h3", {}, `Search interest, ${place}`), h("span", { class: "muted small" }, "Google Trends")),
-    h("form", { class: "toolbar", onsubmit: show }, terms, span, h("button", { type: "submit" }, "Show")),
-    h("p", { class: "muted small" }, "Up to five terms, separated by commas. Values are relative (0 to 100), not search counts. ",
-      params.level === "county" ? "Google has no county data, so this shows the whole state. " : params.level === "zip" ? "Google has no ZIP data, so this shows the nation. " : "",
-      "Pressing Show sends your terms to Google."),
+    h("form", { class: "toolbar", onsubmit: open }, h("strong", {}, "1."), terms, span, h("button", { type: "submit" }, "Open in Google Trends")),
+    h("div", { class: "toolbar" }, h("strong", {}, "2."), h("label", {}, "Download a chart's CSV there, then load it here", file)),
+    h("p", { class: "muted small" }, `Up to ${MAX_TERMS} terms, separated by commas. Values are relative (0 to 100), not search counts. `,
+      params.level === "county" ? "Google has no county data, so this covers the whole state. " : params.level === "zip" ? "Google has no ZIP data, so this covers the nation. " : "",
+      "Your terms go to Google when you open the search; the file you load stays on this computer."),
     out));
+}
+
+function drawSearch(out, { kind, terms, rows }) {
+  const el = h("div", { class: "chart" });
+  const shown = terms.slice(0, MAX_TERMS);
+  const flat = rows.map((r) => ({ key: r.key, ...Object.fromEntries(r.values.map((v, i) => [`t${i}`, v])) }));
+  out.replaceChildren(h("div", { class: "grid cols-2" }, el,
+    table(kind === "time" ? flat.reverse() : flat, [{ key: "key", label: kind === "time" ? "Date" : "Area" },
+      ...terms.map((t, i) => ({ key: `t${i}`, label: t, kind: "num" }))])));
+  if (kind === "time") {
+    lineChart(el, shown.map((name, i) => ({ name, points: rows.map((r) => ({ date: r.key.slice(0, 10), value: r.values[i] })) })), { yTitle: "relative interest" });
+  } else {
+    const top = [...rows].sort((a, b) => (b.values[0] ?? -1) - (a.values[0] ?? -1)).slice(0, 10);
+    groupedBars(el, top.map((r) => r.key), shown.map((name, i) => ({ name, values: top.map((r) => r.values[i]) })), { kind: "num", horizontal: true });
+  }
 }
 
 async function bls(box, params) {

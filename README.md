@@ -20,7 +20,7 @@ It runs in any web browser and as a desktop window, on macOS, Windows and Linux.
 | Who lives here? Age, income, education, housing, ethnicity, commuting | **Overview** |
 | How does this county compare with its state and the US? | **Overview**, every tile and chart |
 | How many people or households fit my target customer? What is the spend pool? | **Customers** |
-| What do households here spend, by category, and which incomes spend it? | **Spending** |
+| What do US households spend, by category, and which incomes spend it? | **Spending** |
 | How many competitors are already here? How big are they? Is the market saturated? | **Competition** |
 | Which counties or states have the most of my customers, or the fewest competitors per resident? | **Map & rankings** |
 | Is the local economy growing? Unemployment, labor force, income, GDP, house prices, permits | **Trends** |
@@ -36,8 +36,8 @@ of scope for this version.
 - **Geographies:** United States, any state, any county, any ZIP code (ZCTA).
 - **Benchmarks everywhere:** a county is shown next to its state and the nation; a ZIP next to the nation.
 - **Customer sizing:** pick age bands and income bands, enter spend per household, and get target residents, target households, a spend pool and households per competitor.
-- **Household spending:** estimated spend per household and area total for 24 categories, an index against the US, who spends it by income range, and US retail sales by type of store.
-- **Sentiment and search interest:** national consumer sentiment, expected inflation and saving rate, plus Google Trends charts for up to five search terms by state.
+- **Household spending:** published US and regional averages for 24 categories, who spends it by income range, and US retail sales by type of store.
+- **Sentiment and search interest:** national consumer sentiment, expected inflation and saving rate, plus a Google Trends shortcut for your area that charts the CSV you download.
 - **Type-of-business filter:** drill down from sector to subsector, industry group, industry and specific business type (all ~1,900 NAICS codes), or search by name. Shared by the Customers, Competition and Map tabs.
 - **Competition by industry:** a breakdown of every sub-category present in the area (click to drill in), with presets for common small businesses. Establishments, employees, average pay, establishments per 10,000 residents, size classes, plus businesses with no employees (Nonemployer Statistics).
 - **Maps and rankings:** 21 demographic metrics, competitor density or BEA per capita income, across all states or all counties in a state. Sortable tables.
@@ -84,7 +84,7 @@ With `make`: `make install`, then `make run` or `make desktop-install && make de
 
 | Agency | Needed for | Required? | Sign up |
 |---|---|---|---|
-| Census Bureau | Overview, Customers, Spending, Competition, Map, Compare | **Yes** | api.census.gov/data/key_signup.html |
+| Census Bureau | Overview, Customers, Competition, Map, Compare | **Yes** | api.census.gov/data/key_signup.html |
 | BLS | Unemployment trends | No, a key raises the daily limit | data.bls.gov/registrationEngine |
 | FRED | FRED series and sentiment on Trends, retail sales on Spending | Yes, for those panels | fred.stlouisfed.org/docs/api/api_key.html |
 | BEA | Income and GDP history, BEA map | Yes, for those panels | apps.bea.gov/API/signup |
@@ -126,7 +126,7 @@ app/
     bls.py           LAUS unemployment
     bea.py           Regional income and GDP
     fred.py          FRED series, presets and retail sales
-    spending.py      household spending estimates
+    spending.py      BLS household spending by category and income
   data/cex.json      BLS Consumer Expenditure snapshot (rebuild: scripts/update_cex.py)
 web/
   index.html, styles.css, app.js
@@ -143,17 +143,14 @@ tests/               offline tests with mocked APIs
 - **County Business Patterns** counts only establishments with paid employees and
   suppresses some small counts. Nonemployer Statistics fills in sole proprietors at the
   county and state level.
-- **Household spending is an estimate.** BLS publishes the Consumer Expenditure Survey for the
-  nation and regions, not counties or ZIPs. The app multiplies national average spending in
-  each of nine income ranges by the local households in that range (ACS table B19001). It
-  captures local income only, not local prices, ages or tastes. The ACS $60,000-74,999 range
-  straddles a BLS boundary and is split two thirds / one third.
+- **Household spending is national and regional.** BLS publishes no county or ZIP figures, and
+  the app does not estimate them. Use Customers to size the market inside an area.
 - **Consumer Expenditure data is bundled** and comes out once a year. After a release run
   `python scripts/update_cex.py`.
 - **Consumer sentiment and retail sales are national.** There is no free county version.
-- **Google Trends** has no open API (the official one is a limited alpha), so the app shows
-  Google's own embedded charts. They load only when you press Show, and your search terms go to
-  Google at that point. State level is the finest geography offered here.
+- **Google Trends** has no open API (the official one is a limited alpha) and refuses embedded
+  charts to browsers without its cookies. The app opens the search on Google Trends for the
+  selected state and charts the CSV you download. The file is read in the browser only.
 - **Yelp is not included:** its free access is a 30-day evaluation trial, and its terms do not
   allow commercial analysis of the data.
 - **Industry codes:** CBP uses NAICS 2017, Nonemployer Statistics uses NAICS 2022. Most

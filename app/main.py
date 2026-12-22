@@ -186,17 +186,10 @@ async def sectors(level: str = "state", state: Optional[str] = None, county: Opt
 
 # --------------------------------------------------------------------------- spending
 @app.get("/api/spending")
-async def spending(level: str = "state", state: Optional[str] = None, county: Optional[str] = None,
+async def spending(level: str = "us", state: Optional[str] = None, county: Optional[str] = None,
                    zip: Optional[str] = Query(None, alias="zip")) -> dict[str, Any]:
-    """Estimated household spending by category (BLS averages by income x local households)."""
-    area = area_from(level, state, county, zip)
-    if area.state == "72":
-        raise UpstreamError("BLS", "The Consumer Expenditure Survey does not cover Puerto Rico.", 404)
-    if level == "us":
-        hh = us = await cex.households_by_bracket(area)
-    else:
-        hh, us = await asyncio.gather(cex.households_by_bracket(area), cex.households_by_bracket(Area("us")))
-    return cex.spending(area, us, hh)
+    """Published US household spending by category and income, plus the area's region."""
+    return cex.spending(area_from(level, state, county, zip))
 
 
 @app.get("/api/spending/retail")
