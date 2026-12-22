@@ -5,10 +5,10 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from app.geo import Area
+from app.geo import FIPS_TO_POSTAL, Area
 from app.http import cache
 from app.main import app
-from app.sources import bls, census
+from app.sources import bls, census, fred, spending
 
 client = TestClient(app)
 
@@ -140,3 +140,53 @@ def test_breakdown_returns_children_sorted():
 
 def test_ui_files_are_not_cached_stale():
     assert client.get("/app.js").headers["cache-control"] == "no-cache"
+
+
+# --------------------------------------------------------------------------- spending
+def test_cex_snapshot_is_complete_and_adds_up():
+    snap = spending.snapshot()
+    columns = {"all", *(b["key"] for b in spending.BRACKETS), *spending.REGIONS}
+    main = [c["code"] for c in spending.CATEGORIES if c["part_of"] == "TOTALEXP"]
+    for c in spending.CATEGORIES:
+        assert set(snap["values"][c["code"]]) == columns
+        assert all(v is not None for v in snap["values"][c["code"]].values())
+    for col in columns:  # top-level categories must cover total spending without overlap
+        assert abs(sum(snap["values"][c][col] for c in main) - snap["values"]["TOTALEXP"][col]) <= 5
+    # Published 2025 figures: BLS news release "Consumer Expenditures 2025", table A.
+    if snap["year"] == 2025:
+        assert snap["values"]["TOTALEXP"]["all"] == 81905 and snap["values"]["FOODAWAY"]["all"] == 4142
+
+
+def test_income_ranges_use_every_acs_household_once():
+    used: dict[str, float] = {}
+    for b in spending.BRACKETS:
+        for line, weight in b["acs"].items():
+            used[line] = used.get(line, 0) + weight
+    assert sorted(used) == [f"{n:03d}" for n in range(2, 18)]
+    assert all(abs(w - 1) < 1e-9 for w in used.values())
+
+
+def test_every_state_has_one_census_region():
+    assert set(spending.STATE_REGION) == set(FIPS_TO_POSTAL) - {"72"}
+
+
+def test_spending_reports_published_figures_with_region():
+    v = spending.snapshot()["values"]["FOODAWAY"]
+    body = client.get("/api/spending", params={"level": "county", "state": "06", "county": "037"}).json()
+    row = next(x for x in body["rows"] if x["code"] == "FOODAWAY")
+    assert body["region"] == "West" and row["region"] == v["West"] and row["us"] == v["all"]
+    assert row["top_ratio"] == pytest.approx(v["200_up"] / v["all"])
+    assert len(row["by_bracket"]) == len(body["brackets"]) == 9
+    # A ZIP or the nation has no region here, so only US figures are returned.
+    body = client.get("/api/spending", params={"level": "zip", "zip": "90210"}).json()
+    assert body["region"] is None and body["rows"][0]["region"] is None
+
+
+def test_year_over_year_matches_months_not_rows():
+    pts = [{"date": "2025-10-01", "value": 100.0}, {"date": "2025-12-01", "value": 1.0}, {"date": "2026-10-01", "value": 110.0}]
+    assert fred.year_over_year(pts)["yoy_pct"] == pytest.approx(10)
+    assert fred.year_over_year(pts[:1])["yoy_pct"] is None
+
+
+def test_retail_without_key_is_401():
+    assert client.get("/api/spending/retail").status_code == 401

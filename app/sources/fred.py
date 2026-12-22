@@ -13,6 +13,22 @@ from ..http import UpstreamError, get_json
 
 BASE = "https://api.stlouisfed.org/fred"
 
+# Census advance monthly retail sales, US only, seasonally adjusted, $ millions.
+RETAIL = {
+    "RSAFS": "All retail and food services",
+    "RSFSDP": "Restaurants and bars",
+    "RSGCS": "Grocery stores",
+    "RSCCAS": "Clothing and accessory stores",
+    "RSHPCS": "Health and personal care stores",
+    "RSSGHBMS": "Sporting goods, hobby and book stores",
+    "RSFHFS": "Furniture and home furnishings stores",
+    "RSEAS": "Electronics and appliance stores",
+    "RSBMGESD": "Building materials and garden stores",
+    "RSGMS": "General merchandise stores",
+    "RSMVPD": "Motor vehicle and parts dealers",
+    "RSNSR": "Online and other nonstore retailers",
+}
+
 
 def preset_series(area: Area) -> list[dict[str, str]]:
     """Curated series that describe the local consumer economy."""
@@ -29,6 +45,7 @@ def preset_series(area: Area) -> list[dict[str, str]]:
             {"id": f"{st}STHPI", "label": f"House price index, {st}", "scope": st},
             {"id": f"{st}BPPRIVSA", "label": f"New private housing permits, {st}", "scope": st},
             {"id": f"MEHOINUS{st}A646N", "label": f"Median household income, {st}", "scope": st},
+            {"id": f"BABATOTALSA{st}", "label": f"New business applications, {st}", "scope": st},
             {"id": f"{st}POP", "label": f"Resident population (thousands), {st}", "scope": st},
         ]
         local = []
@@ -37,6 +54,15 @@ def preset_series(area: Area) -> list[dict[str, str]]:
                       "scope": "county"}]
         return local + state + national
     return national
+
+
+def year_over_year(points: list[dict[str, Any]]) -> dict[str, Any]:
+    """Latest value and its change from the same month a year earlier (not from 12 rows back)."""
+    last = points[-1]
+    year, rest = last["date"][:4], last["date"][4:]
+    before = {p["date"]: p["value"] for p in points}.get(f"{int(year) - 1}{rest}")
+    return {"date": last["date"], "latest": last["value"],
+            "yoy_pct": 100 * (last["value"] / before - 1) if before else None}
 
 
 async def series(series_id: str, start: str = "2010-01-01") -> dict[str, Any]:

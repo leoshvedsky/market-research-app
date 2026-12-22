@@ -1,17 +1,112 @@
-// Trends: how the local economy has moved (BLS unemployment, BEA income, FRED series).
-import { api, card, fmt, h, loading } from "../util.js";
-import { lineChart } from "../charts.js";
+// Trends: how the local economy has moved (BLS unemployment, BEA income, FRED series),
+// how consumers feel (sentiment) and what they search for (Google Trends).
+import { api, card, fmt, h, loading, store, table } from "../util.js";
+import { groupedBars, lineChart } from "../charts.js";
+import { parseTrendsCSV } from "../trendscsv.js";
 
 export default async function trends(view, { params, state }) {
+  const keys = state.status?.keys || {};
+  const moodBox = h("div", {}), searchBox = h("div", {});
   if (params.level === "zip") {
     view.append(h("div", { class: "notice" },
-      "Time series from BLS, BEA and FRED are published for counties, states and the nation, not ZIP codes. Switch the picker to the county that contains this ZIP."));
+      "Time series from BLS, BEA and FRED are published for counties, states and the nation, not ZIP codes. Switch the picker to the county that contains this ZIP. National sentiment and search interest are below."));
+    view.append(moodBox, searchBox);
+    search(searchBox, params, state);
+    await mood(moodBox, keys);
     return;
   }
-  const keys = state.status?.keys || {};
   const blsBox = h("div", {}), beaBox = h("div", {}), fredBox = h("div", {});
-  view.append(blsBox, beaBox, fredBox);
-  await Promise.all([bls(blsBox, params), bea(beaBox, params, keys), fred(fredBox, params, keys)]);
+  view.append(blsBox, moodBox, searchBox, beaBox, fredBox);
+  search(searchBox, params, state);
+  await Promise.all([mood(moodBox, keys), bls(blsBox, params), bea(beaBox, params, keys), fred(fredBox, params, keys)]);
+}
+
+const MOOD = [
+  { id: "UMCSENT", title: "Consumer sentiment", kind: "num", unit: "index, 1966 = 100" },
+  { id: "MICH", title: "Expected inflation, next 12 months", kind: "pct", unit: "median answer" },
+  { id: "PSAVERT", title: "Personal saving rate", kind: "pct", unit: "% of disposable income" },
+];
+
+/** National consumer mood. No agency publishes a free county or state version. */
+async function mood(box, keys) {
+  const head = h("h2", { style: "margin-top:20px" }, "Consumer sentiment");
+  if (!keys.fred) {
+    box.replaceChildren(head, h("div", { class: "notice small" },
+      "Add a free FRED_API_KEY to .env to see consumer sentiment, expected inflation and the saving rate."));
+    return;
+  }
+  box.replaceChildren(head, loading("Loading consumer sentiment…"));
+  const results = await Promise.allSettled(MOOD.map((m) => api("/api/trends/fred", { series_id: m.id })));
+  const draw = [];
+  const cards = MOOD.map((m, i) => {
+    const r = results[i];
+    if (r.status === "rejected" || !r.value.points.length) {
+      return card(m.title, "", h("div", { class: "notice small" }, r.reason?.message || "No data returned."));
+    }
+    const pts = r.value.points, last = pts.at(-1);
+    const yearAgo = pts.find((p) => p.date === `${Number(last.date.slice(0, 4)) - 1}${last.date.slice(4)}`);
+    const el = h("div", { class: "chart short" });
+    draw.push(() => lineChart(el, [{ name: m.title, points: pts }], { kind: m.kind === "num" ? "dec" : m.kind }));
+    return card(m.title, m.unit, h("div", { class: "stat-big" }, fmt(last.value, m.kind)),
+      h("div", { class: "muted small" }, `${last.date.slice(0, 7)}${yearAgo ? `, ${fmt(yearAgo.value, m.kind)} a year earlier` : ""}`), el);
+  });
+  box.replaceChildren(head, h("p", { class: "muted small" }, "United States only. These surveys are not published for states or counties."),
+    h("div", { class: "grid cols-3" }, cards));
+  draw.forEach((d) => d());
+}
+
+const MAX_TERMS = 3; // one per series color
+const SPANS = [["today 12-m", "Past 12 months"], ["today 5-y", "Past 5 years"], ["today 3-m", "Past 90 days"], ["all", "Since 2004"]];
+
+/** Google has no open API and refuses framed charts to new visitors, so this opens the search
+ *  on Google Trends and charts the CSV the person downloads there. The file stays in the browser. */
+function search(box, params, state) {
+  const st = params.state ? state.states.find((s) => s.fips === params.state) : null;
+  const geo = st ? `US-${st.postal}` : "US", place = st ? st.name : "United States";
+  const terms = h("input", { type: "text", value: store.get("searchTerms", ""), maxlength: "200", style: "width:min(360px, 100%)",
+    placeholder: "e.g. coffee shop, bakery", "aria-label": "Search terms, separated by commas" });
+  const span = h("select", { "aria-label": "Time range" }, SPANS.map(([v, l]) => h("option", { value: v }, l)));
+  const file = h("input", { type: "file", accept: ".csv,text/csv", "aria-label": "Google Trends CSV file" });
+  const out = h("div", {});
+  const open = (e) => {
+    e.preventDefault();
+    const list = terms.value.split(",").map((t) => t.trim()).filter(Boolean).slice(0, MAX_TERMS);
+    if (!list.length) { terms.focus(); return; }
+    store.set("searchTerms", list.join(", "));
+    const q = Object.entries({ date: span.value, geo, q: list.join(",") }).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
+    window.open(`https://trends.google.com/trends/explore?${q}`, "_blank", "noopener");
+  };
+  file.addEventListener("change", async () => {
+    if (!file.files[0]) return;
+    try {
+      drawSearch(out, parseTrendsCSV(await file.files[0].text()));
+    } catch (e) {
+      out.replaceChildren(h("div", { class: "notice small" }, e.message));
+    }
+  });
+  box.replaceChildren(h("div", { class: "card", style: "margin-top:16px" },
+    h("div", { class: "card-head" }, h("h3", {}, `Search interest, ${place}`), h("span", { class: "muted small" }, "Google Trends")),
+    h("form", { class: "toolbar", onsubmit: open }, h("strong", {}, "1."), terms, span, h("button", { type: "submit" }, "Open in Google Trends")),
+    h("div", { class: "toolbar" }, h("strong", {}, "2."), h("label", {}, "Download a chart's CSV there, then load it here", file)),
+    h("p", { class: "muted small" }, `Up to ${MAX_TERMS} terms, separated by commas. Values are relative (0 to 100), not search counts. `,
+      params.level === "county" ? "Google has no county data, so this covers the whole state. " : params.level === "zip" ? "Google has no ZIP data, so this covers the nation. " : "",
+      "Your terms go to Google when you open the search; the file you load stays on this computer."),
+    out));
+}
+
+function drawSearch(out, { kind, terms, rows }) {
+  const el = h("div", { class: "chart" });
+  const shown = terms.slice(0, MAX_TERMS);
+  const flat = rows.map((r) => ({ key: r.key, ...Object.fromEntries(r.values.map((v, i) => [`t${i}`, v])) }));
+  out.replaceChildren(h("div", { class: "grid cols-2" }, el,
+    table(kind === "time" ? flat.reverse() : flat, [{ key: "key", label: kind === "time" ? "Date" : "Area" },
+      ...terms.map((t, i) => ({ key: `t${i}`, label: t, kind: "num" }))])));
+  if (kind === "time") {
+    lineChart(el, shown.map((name, i) => ({ name, points: rows.map((r) => ({ date: r.key.slice(0, 10), value: r.values[i] })) })), { yTitle: "relative interest" });
+  } else {
+    const top = [...rows].sort((a, b) => (b.values[0] ?? -1) - (a.values[0] ?? -1)).slice(0, 10);
+    groupedBars(el, top.map((r) => r.key), shown.map((name, i) => ({ name, values: top.map((r) => r.values[i]) })), { kind: "num", horizontal: true });
+  }
 }
 
 async function bls(box, params) {
