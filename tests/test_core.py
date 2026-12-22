@@ -5,10 +5,10 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-from app.geo import Area
+from app.geo import FIPS_TO_POSTAL, Area
 from app.http import cache
 from app.main import app
-from app.sources import bls, census
+from app.sources import bls, census, fred, spending
 
 client = TestClient(app)
 
@@ -140,3 +140,80 @@ def test_breakdown_returns_children_sorted():
 
 def test_ui_files_are_not_cached_stale():
     assert client.get("/app.js").headers["cache-control"] == "no-cache"
+
+
+# --------------------------------------------------------------------------- spending
+B19001_LINES = [f"B19001_{n:03d}E" for n in range(1, 18)]
+
+
+def _income_row(counts: list[int]) -> httpx.Response:
+    return httpx.Response(200, json=[["NAME", *B19001_LINES], ["Somewhere", str(sum(counts)), *map(str, counts)]])
+
+
+def test_cex_snapshot_is_complete_and_adds_up():
+    snap = spending.snapshot()
+    columns = {"all", *(b["key"] for b in spending.BRACKETS), *spending.REGIONS}
+    main = [c["code"] for c in spending.CATEGORIES if c["part_of"] == "TOTALEXP"]
+    for c in spending.CATEGORIES:
+        assert set(snap["values"][c["code"]]) == columns
+        assert all(v is not None for v in snap["values"][c["code"]].values())
+    for col in columns:  # top-level categories must cover total spending without overlap
+        assert abs(sum(snap["values"][c][col] for c in main) - snap["values"]["TOTALEXP"][col]) <= 5
+    # Published 2025 figures: BLS news release "Consumer Expenditures 2025", table A.
+    if snap["year"] == 2025:
+        assert snap["values"]["TOTALEXP"]["all"] == 81905 and snap["values"]["FOODAWAY"]["all"] == 4142
+
+
+def test_income_ranges_use_every_acs_household_once():
+    used: dict[str, float] = {}
+    for b in spending.BRACKETS:
+        for line, weight in b["acs"].items():
+            used[line] = used.get(line, 0) + weight
+    assert sorted(used) == [f"{n:03d}" for n in range(2, 18)]
+    assert all(abs(w - 1) < 1e-9 for w in used.values())
+
+
+def test_every_state_has_one_census_region():
+    assert set(spending.STATE_REGION) == set(FIPS_TO_POSTAL) - {"72"}
+
+
+@respx.mock
+def test_spending_endpoint_weights_by_local_income():
+    cache.clear()
+    rich, us = [0] * 15 + [100], [0] * 8 + [300] + [0] * 6 + [100]  # lines 002..017
+
+    def responder(request: httpx.Request):
+        assert request.url.path.endswith("/acs/acs5")
+        return _income_row(us if request.url.params["for"] == "us:1" else rich)
+
+    respx.get(url__startswith="https://api.census.gov/data/").mock(side_effect=responder)
+    r = client.get("/api/spending", params={"level": "county", "state": "06", "county": "037"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    v = spending.snapshot()["values"]["FOODAWAY"]
+    row = next(x for x in body["rows"] if x["code"] == "FOODAWAY")
+    assert body["households"] == 100 and body["region"] == "West"
+    assert row["avg"] == v["200_up"] and row["total"] == 100 * v["200_up"]
+    us_avg = (300 * v["40_50"] + 100 * v["200_up"]) / 400
+    assert row["index"] == pytest.approx(100 * v["200_up"] / us_avg)
+    assert row["region_published"] == v["West"]
+
+
+@respx.mock
+def test_spending_reports_suppressed_areas():
+    cache.clear()
+    row = [["NAME", *B19001_LINES], ["ZCTA5 00000", *["-666666666"] * 17]]
+    respx.get(url__startswith="https://api.census.gov/data/").mock(return_value=httpx.Response(200, json=row))
+    r = client.get("/api/spending", params={"level": "zip", "zip": "00000"})
+    assert r.status_code == 404
+    assert "not published" in r.json()["error"]
+
+
+def test_year_over_year_matches_months_not_rows():
+    pts = [{"date": "2025-10-01", "value": 100.0}, {"date": "2025-12-01", "value": 1.0}, {"date": "2026-10-01", "value": 110.0}]
+    assert fred.year_over_year(pts)["yoy_pct"] == pytest.approx(10)
+    assert fred.year_over_year(pts[:1])["yoy_pct"] is None
+
+
+def test_retail_without_key_is_401():
+    assert client.get("/api/spending/retail").status_code == 401

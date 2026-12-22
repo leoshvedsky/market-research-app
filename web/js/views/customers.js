@@ -32,7 +32,7 @@ export default async function customers(view, { params, state }) {
         h("li", {}, "Target residents = population × share in the selected age bands."),
         h("li", {}, "Target households = households × share in the selected income bands."),
         h("li", {}, "Combined estimate multiplies both shares. It assumes age and income are independent, so treat it as a rough planning range, not a count."),
-        h("li", {}, "Spend pool = target households × your spend figure. Use your own category data (BLS Consumer Expenditure Survey tables are a good free source)."),
+        h("li", {}, "Spend pool = target households × your spend figure. The Spending tab lists average spend per household by category and income range."),
         h("li", {}, "Load an industry on the Competition tab to see target households per competitor.")))));
 
   const pick = (box) => [...box.querySelectorAll("input:checked")].map((i) => i.value);

@@ -15,6 +15,7 @@ from .config import ROOT, settings
 from .geo import STATES, Area
 from .http import UpstreamError, cache, client, close_client
 from .sources import bea, bls, census, fred
+from .sources import spending as cex
 
 WEB = ROOT / "web"
 
@@ -181,6 +182,37 @@ async def business_breakdown(naics: Optional[str] = None, level: str = "state", 
 async def sectors(level: str = "state", state: Optional[str] = None, county: Optional[str] = None,
                   zip: Optional[str] = Query(None, alias="zip")) -> list[dict[str, Any]]:
     return await census.top_sectors(area_from(level, state, county, zip))
+
+
+# --------------------------------------------------------------------------- spending
+@app.get("/api/spending")
+async def spending(level: str = "state", state: Optional[str] = None, county: Optional[str] = None,
+                   zip: Optional[str] = Query(None, alias="zip")) -> dict[str, Any]:
+    """Estimated household spending by category (BLS averages by income x local households)."""
+    area = area_from(level, state, county, zip)
+    if area.state == "72":
+        raise UpstreamError("BLS", "The Consumer Expenditure Survey does not cover Puerto Rico.", 404)
+    if level == "us":
+        hh = us = await cex.households_by_bracket(area)
+    else:
+        hh, us = await asyncio.gather(cex.households_by_bracket(area), cex.households_by_bracket(Area("us")))
+    return cex.spending(area, us, hh)
+
+
+@app.get("/api/spending/retail")
+async def retail_sales() -> dict[str, Any]:
+    """National monthly retail sales by type of store, with change from a year earlier."""
+    results = await asyncio.gather(*(fred.series(sid, "2015-01-01") for sid in fred.RETAIL), return_exceptions=True)
+    failures = [r for r in results if isinstance(r, Exception)]
+    for r in failures:
+        if not isinstance(r, UpstreamError):
+            raise r
+    if len(failures) == len(results):
+        raise failures[0]
+    rows = [{"id": sid, "label": label, "points": r["points"], **fred.year_over_year(r["points"])}
+            for (sid, label), r in zip_items(fred.RETAIL.items(), results)  # noqa: B905
+            if not isinstance(r, Exception) and r["points"]]
+    return {"rows": rows, "missing": len(results) - len(rows)}
 
 
 # --------------------------------------------------------------------------- trends
