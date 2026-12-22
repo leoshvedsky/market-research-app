@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import ROOT, settings
 from .geo import STATES, Area
 from .http import UpstreamError, cache, client, close_client
-from .sources import bea, bls, census, fred
+from .sources import bea, bls, census, fred, profiles
 from .sources import spending as cex
 
 WEB = ROOT / "web"
@@ -243,6 +243,34 @@ async def trends_bea(level: str = "state", state: Optional[str] = None,
 async def bea_map(state: str) -> dict[str, Any]:
     Area("state", state)
     return {"rows": await bea.per_capita_income_counties(state)}
+
+
+# --------------------------------------------------------------------------- customer profiles
+@app.get("/api/profiles/catalog")
+async def profiles_catalog() -> dict[str, Any]:
+    return profiles.catalog()
+
+
+def _profile_choice(ages: str, incomes: str) -> tuple[list[str], list[str]]:
+    return (profiles.parse_keys(ages, profiles.AGE_KEYS, "ages"),
+            profiles.parse_keys(incomes, profiles.INCOME_KEYS, "incomes"))
+
+
+@app.get("/api/profiles/overlay")
+async def profiles_overlay(ages: str, incomes: str, level: str = "county",
+                           state: Optional[str] = None) -> dict[str, Any]:
+    """Addressable market: households matching a customer profile, by place."""
+    if level not in ("state", "county"):
+        raise ValueError("level must be state or county")
+    if level == "county":
+        Area("state", state)
+    return await profiles.overlay(level, state, *_profile_choice(ages, incomes))
+
+
+@app.get("/api/profiles/neighborhoods")
+async def profiles_neighborhoods(ages: str, incomes: str, state: str, county: str) -> dict[str, Any]:
+    """The same matching households split by neighborhood group, from block groups."""
+    return await profiles.neighborhoods(Area("county", state, county), *_profile_choice(ages, incomes))
 
 
 # --------------------------------------------------------------------------- assets + UI

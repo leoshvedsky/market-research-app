@@ -3,7 +3,7 @@ import { api, card, downloadCSV, fmt, h, loading, store, table } from "../util.j
 import { choropleth } from "../charts.js";
 
 let countyGeo = null;
-async function counties() {
+export async function countyShapes() {
   if (!countyGeo) countyGeo = fetch("/assets/counties.geojson").then((r) => { if (!r.ok) throw new Error("County shapes unavailable"); return r.json(); });
   return countyGeo;
 }
@@ -51,7 +51,7 @@ export default async function mapView(view, { state }) {
       const postal = Object.fromEntries(state.states.map((s) => [s.fips, s.postal]));
       rows = rows.map((r) => ({ ...r, postal: postal[r.fips] }));
       mapEl.replaceChildren();
-      const geojson = p.scope === "county" ? await counties() : null;
+      const geojson = p.scope === "county" ? await countyShapes() : null;
       await choropleth(mapEl, rows, { level: p.scope, valueKey, kind, label, geojson });
 
       const ranked = [...rows].filter((r) => r[valueKey] != null).sort((a, b) => b[valueKey] - a[valueKey])

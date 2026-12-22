@@ -3,6 +3,7 @@ import { api, h, store, errorBox } from "./js/util.js";
 import overview from "./js/views/overview.js";
 import customers from "./js/views/customers.js";
 import spending from "./js/views/spending.js";
+import profiles from "./js/views/profiles.js";
 import competition from "./js/views/competition.js";
 import mapView from "./js/views/map.js";
 import trends from "./js/views/trends.js";
@@ -10,8 +11,8 @@ import compare from "./js/views/compare.js";
 import about from "./js/views/about.js";
 import { renderIndustryBar } from "./js/industry.js";
 
-const VIEWS = { overview, customers, spending, competition, map: mapView, trends, compare, about };
-const USES_INDUSTRY = new Set(["customers", "competition", "map"]);
+const VIEWS = { overview, customers, profiles, spending, competition, map: mapView, trends, compare, about };
+const USES_INDUSTRY = new Set(["customers", "profiles", "competition", "map"]);
 const $ = (id) => document.getElementById(id);
 
 const state = {
