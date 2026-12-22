@@ -143,13 +143,6 @@ def test_ui_files_are_not_cached_stale():
 
 
 # --------------------------------------------------------------------------- spending
-B19001_LINES = [f"B19001_{n:03d}E" for n in range(1, 18)]
-
-
-def _income_row(counts: list[int]) -> httpx.Response:
-    return httpx.Response(200, json=[["NAME", *B19001_LINES], ["Somewhere", str(sum(counts)), *map(str, counts)]])
-
-
 def test_cex_snapshot_is_complete_and_adds_up():
     snap = spending.snapshot()
     columns = {"all", *(b["key"] for b in spending.BRACKETS), *spending.REGIONS}
@@ -177,36 +170,16 @@ def test_every_state_has_one_census_region():
     assert set(spending.STATE_REGION) == set(FIPS_TO_POSTAL) - {"72"}
 
 
-@respx.mock
-def test_spending_endpoint_weights_by_local_income():
-    cache.clear()
-    rich, us = [0] * 15 + [100], [0] * 8 + [300] + [0] * 6 + [100]  # lines 002..017
-
-    def responder(request: httpx.Request):
-        assert request.url.path.endswith("/acs/acs5")
-        return _income_row(us if request.url.params["for"] == "us:1" else rich)
-
-    respx.get(url__startswith="https://api.census.gov/data/").mock(side_effect=responder)
-    r = client.get("/api/spending", params={"level": "county", "state": "06", "county": "037"})
-    assert r.status_code == 200, r.text
-    body = r.json()
+def test_spending_reports_published_figures_with_region():
     v = spending.snapshot()["values"]["FOODAWAY"]
+    body = client.get("/api/spending", params={"level": "county", "state": "06", "county": "037"}).json()
     row = next(x for x in body["rows"] if x["code"] == "FOODAWAY")
-    assert body["households"] == 100 and body["region"] == "West"
-    assert row["avg"] == v["200_up"] and row["total"] == 100 * v["200_up"]
-    us_avg = (300 * v["40_50"] + 100 * v["200_up"]) / 400
-    assert row["index"] == pytest.approx(100 * v["200_up"] / us_avg)
-    assert row["region_published"] == v["West"]
-
-
-@respx.mock
-def test_spending_reports_suppressed_areas():
-    cache.clear()
-    row = [["NAME", *B19001_LINES], ["ZCTA5 00000", *["-666666666"] * 17]]
-    respx.get(url__startswith="https://api.census.gov/data/").mock(return_value=httpx.Response(200, json=row))
-    r = client.get("/api/spending", params={"level": "zip", "zip": "00000"})
-    assert r.status_code == 404
-    assert "not published" in r.json()["error"]
+    assert body["region"] == "West" and row["region"] == v["West"] and row["us"] == v["all"]
+    assert row["top_ratio"] == pytest.approx(v["200_up"] / v["all"])
+    assert len(row["by_bracket"]) == len(body["brackets"]) == 9
+    # A ZIP or the nation has no region here, so only US figures are returned.
+    body = client.get("/api/spending", params={"level": "zip", "zip": "90210"}).json()
+    assert body["region"] is None and body["rows"][0]["region"] is None
 
 
 def test_year_over_year_matches_months_not_rows():

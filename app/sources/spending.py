@@ -1,13 +1,7 @@
-"""Household spending estimates for any area.
+"""Consumer Expenditure Survey (CE): what US households spend, by category and income.
 
-BLS publishes the Consumer Expenditure Survey (CE) for the nation and four regions,
-not for counties or ZIP codes. The Census Bureau publishes how many households
-fall in each income range everywhere. Multiplying the two gives a descriptive
-estimate of what an area's households spend, by category:
-
-    sum over income ranges of (households in range x national average spend in range)
-
-It reflects local income only. Local prices, ages and tastes are not in it.
+BLS publishes this for the nation and four regions, not for states, counties or ZIP
+codes. The app reports the published averages and does not estimate local spending.
 """
 from __future__ import annotations
 
@@ -15,14 +9,13 @@ import json
 from functools import lru_cache
 from typing import Any
 
-from ..config import ROOT, settings
+from ..config import ROOT
 from ..geo import Area
-from ..http import UpstreamError
-from .census import census, to_number
 
 SNAPSHOT = ROOT / "app" / "data" / "cex.json"
 
-# CE income ranges and the ACS table B19001 lines that fill them, with weights.
+# CE income ranges and the ACS table B19001 lines that match them, with weights, so
+# local household counts can be lined up with these ranges.
 # Only $60,000-74,999 straddles a CE boundary ($70,000). Two thirds of its width is
 # below $70,000, so that share goes to the lower range.
 BRACKETS: list[dict[str, Any]] = [
@@ -81,61 +74,19 @@ def snapshot() -> dict[str, Any]:
     return json.loads(SNAPSHOT.read_text())
 
 
-async def households_by_bracket(area: Area) -> dict[str, Any]:
-    """Households in each CE income range, from ACS table B19001."""
-    lines = [f"B19001_{n:03d}E" for n in range(1, 18)]
-    rows = await census(f"{settings.acs_year}/acs/acs5", ["NAME", *lines], area.census_params())
-    if not rows:
-        raise UpstreamError("Census", "No household income data for that area (check the ZIP or county).", 404)
-    row = rows[0]
-    counts = {}
-    for b in BRACKETS:
-        parts = [(to_number(row.get(f"B19001_{line}E")), weight) for line, weight in b["acs"].items()]
-        counts[b["key"]] = None if any(v is None for v, _ in parts) else sum(v * w for v, w in parts)
-    if any(v is None for v in counts.values()) or not sum(counts.values()):
-        raise UpstreamError("Census", "Household income is not published for that area.", 404)
-    return {"name": row.get("NAME"), "households": sum(counts.values()), "counts": counts}
-
-
-def average_spend(code: str, counts: dict[str, float]) -> float | None:
-    """Average spend per household, weighting CE brackets by the area's household counts."""
-    by_bracket = snapshot()["values"][code]
-    total = weighted = 0.0
-    for key, n in counts.items():
-        value = by_bracket.get(key)
-        if value is None:
-            if n:
-                return None
-            continue
-        total += n
-        weighted += n * value
-    return weighted / total if total else None
-
-
-def spending(area: Area, us: dict[str, Any], hh: dict[str, Any]) -> dict[str, Any]:
-    """Category table for `area`; `us` and `hh` come from households_by_bracket()."""
+def spending(area: Area) -> dict[str, Any]:
+    """Published averages by category: US, the region `area` is in (if known) and each income range."""
     snap = snapshot()
     region = STATE_REGION.get(area.state or "")
     rows = []
     for c in CATEGORIES:
         values = snap["values"][c["code"]]
-        history = snap["history"][c["code"]]
-        avg, us_avg = average_spend(c["code"], hh["counts"]), average_spend(c["code"], us["counts"])
-        prev = history.get(str(snap["year"] - 1))
+        prev = snap["history"][c["code"]].get(str(snap["year"] - 1))
+        us, top = values["all"], values[BRACKETS[-1]["key"]]
         rows.append({
-            **c,
-            "avg": avg,
-            "total": avg * hh["households"] if avg is not None else None,
-            # Both sides use the same method, so the index isolates the income mix.
-            "index": 100 * avg / us_avg if avg is not None and us_avg else None,
-            "us_published": values["all"],
-            "region_published": values.get(region) if region else None,
-            "us_change_pct": 100 * (values["all"] / prev - 1) if values["all"] and prev else None,
+            **c, "us": us, "region": values.get(region) if region else None, "top_income": top,
+            "top_ratio": top / us if us and top is not None else None,
+            "us_change_pct": 100 * (us / prev - 1) if us and prev else None,
             "by_bracket": [values.get(b["key"]) for b in BRACKETS],
         })
-    return {
-        "name": hh["name"], "households": hh["households"], "year": snap["year"], "region": region,
-        "brackets": [{"key": b["key"], "label": b["label"], "households": hh["counts"][b["key"]],
-                      "us_households": us["counts"][b["key"]]} for b in BRACKETS],
-        "rows": rows,
-    }
+    return {"year": snap["year"], "region": region, "brackets": [b["label"] for b in BRACKETS], "rows": rows}
