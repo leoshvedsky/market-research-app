@@ -94,10 +94,10 @@ async function retailSales(box, keys) {
     const pick = h("select", { "aria-label": "Type of store" }, d.rows.map((r) => h("option", { value: r.id }, r.label)));
     const draw = () => {
       const r = d.rows.find((x) => x.id === pick.value);
-      lineChart(el, [{ name: r.label, points: r.points }], { kind: "money", yTitle: "$ millions" });
+      lineChart(el, [{ name: r.label, points: r.points.map((p) => ({ ...p, value: p.value * 1e6 })) }], { kind: "money", yTitle: "$ a month" });
     };
     box.replaceChildren(h("div", { class: "grid cols-2" },
-      card("US retail sales by type of store", "$ millions a month, seasonally adjusted, not inflation-adjusted", h("div", { class: "toolbar" }, pick), el),
+      card("US retail sales by type of store", "seasonally adjusted, not inflation-adjusted", h("div", { class: "toolbar" }, pick), el),
       card("Latest month", "United States only; not published for counties",
         table(d.rows.map((r) => ({ ...r, month: r.date.slice(0, 7), dollars: r.latest * 1e6 })), [
           { key: "label", label: "Type of store" }, { key: "month", label: "Month" },

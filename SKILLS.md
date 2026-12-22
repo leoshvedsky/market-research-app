@@ -101,6 +101,13 @@ it can be copied into a future project, or handed to an AI coding agent as instr
 - National equivalents are CPS series (`LNS14000000` etc.) and are in **thousands**.
 - Skip period `M13` (annual average).
 
+- **Consumer Expenditure Survey IDs:** `CXU` + item + group + column + `M`, e.g.
+  `CXUFOODAWAYLB0223M` (restaurants, income $200k+). `LB01` quintiles, `LB02` income ranges,
+  `LB11` regions; column `01` is everyone. Annual, national and regional only. Range codes are
+  not in order (`18, 19, 07, 08, 09, 20-23`) and items get retired, so check for the latest year.
+- For data released once a year, bundle a snapshot plus a refresh script instead of
+  spending every user's keyless quota.
+
 ### FRED (`api.stlouisfed.org/fred`)
 - Key required; no browser CORS. Missing values are `"."`.
 - Predictable state series: `{ST}UR`, `{ST}PCPI`, `{ST}STHPI`, `{ST}BPPRIVSA`,

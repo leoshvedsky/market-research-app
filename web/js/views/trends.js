@@ -73,7 +73,7 @@ function search(box, params, state) {
     const req = { comparisonItem: list.map((keyword) => ({ keyword, geo, time: span.value })), category: 0, property: "" };
     const link = `https://trends.google.com/trends/explore?${new URLSearchParams({ date: span.value, geo, q: list.join(",") })}`;
     const frame = (widget, title) => h("iframe", { class: "embed", title, loading: "lazy", referrerpolicy: "no-referrer",
-      src: `https://trends.google.com/trends/embed/explore/${widget}?${new URLSearchParams({ req: JSON.stringify(req), tz: String(new Date().getTimezoneOffset()) })}` });
+      src: `https://trends.google.com/trends/embed/explore/${widget}?req=${encodeURIComponent(JSON.stringify(req))}&tz=${new Date().getTimezoneOffset()}` });
     out.replaceChildren(
       h("div", { class: "grid cols-2" }, frame("TIMESERIES", `Search interest over time, ${place}`), frame("GEO_MAP", `Search interest by area, ${place}`)),
       h("p", { class: "muted small" }, "Charts blank or refused? ",
