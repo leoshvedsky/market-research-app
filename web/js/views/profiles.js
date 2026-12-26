@@ -60,7 +60,7 @@ export default async function profiles(view, { params, state }) {
       card("How these numbers are built", null, h("ul", { class: "small muted" },
         h("li", {}, "Addressable households = households whose age and income fit the profile. They could buy; it does not say how many will."),
         h("li", {}, "They come from one Census table that counts age and income together (B19037), so nothing is assumed about how the two overlap."),
-        h("li", {}, "Goods chart: average US spending (BLS) for the profile's income ranges; age is not included. “Premium-leaning” goods take a bigger share of higher budgets. No free source shows whether people buy the premium or the budget version of the same product."),
+        h("li", {}, "Goods chart: average US spending (BLS) for the profile's income ranges; age is not included, and food is left out. Luggage is a small survey item, so read it as approximate. “Premium-leaning” goods take a bigger share of higher budgets. No free source shows whether people buy the premium or the budget version of the same product."),
         h("li", {}, "± is the Census 90% margin of error. “Low” reliability means the count is too uncertain to rank on."),
         h("li", {}, "The $60-75k Census range crosses the BLS $70k boundary, so it is split two thirds / one third."),
         h("li", {}, "The profile presets and the premium cut-offs (above 1.1, below 0.9) are this app's choices, not official definitions."))))
@@ -95,7 +95,7 @@ export default async function profiles(view, { params, state }) {
   }
 
   function drawGoods(multiples) {
-    const goods = cat.categories.filter((c) => c.lean && multiples[c.code] != null)
+    const goods = cat.categories.filter((c) => c.lean && !c.food && multiples[c.code] != null)
       .sort((a, b) => multiples[b.code] - multiples[a.code]);
     return plot(leanEl, LEAN.map(([key, name, color]) => {
       const mine = goods.filter((c) => c.lean === key);

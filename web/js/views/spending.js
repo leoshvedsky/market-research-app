@@ -6,9 +6,9 @@ import { groupedBars, lineChart } from "../charts.js";
 const REGION = 1, US = 2; // series colors: regional benchmark, US benchmark
 
 export default async function spending(view, { params, state }) {
-  const homes = h("div", {}), retail = h("div", { style: "margin-top:16px" });
-  view.append(homes, retail);
-  await Promise.all([householdSpending(homes, params), retailSales(retail, state.status?.keys || {})]);
+  const luggage = h("div", {}), homes = h("div", {}), retail = h("div", { style: "margin-top:16px" });
+  view.append(luggage, homes, retail);
+  await Promise.all([luggageMarket(luggage, state.status?.keys || {}), householdSpending(homes, params), retailSales(retail, state.status?.keys || {})]);
 }
 
 async function householdSpending(box, params) {
@@ -20,9 +20,9 @@ async function householdSpending(box, params) {
     box.replaceChildren(h("div", { class: "notice" }, e.message));
     return;
   }
-  const main = d.rows.filter((r) => r.part_of === "TOTALEXP").sort((a, b) => b.us - a.us);
+  const main = d.rows.filter((r) => r.part_of === "TOTALEXP" && !r.food).sort((a, b) => b.us - a.us);
   const barsEl = h("div", { class: "chart tall" }), incEl = h("div", { class: "chart tall" });
-  const saved = store.get("spendCategory", "FOODAWAY");
+  const saved = store.get("spendGood", "430130");
   const pick = h("select", { "aria-label": "Spending category" }, d.rows.map((r) =>
     h("option", { value: r.code, selected: r.code === saved }, r.label)));
   const pickOut = h("p", { class: "muted small" });
@@ -39,7 +39,7 @@ async function householdSpending(box, params) {
     h("p", { class: "muted small" }, `US${d.region ? ` and ${d.region} region` : ""} averages per household for ${d.year}, not figures for the selected area. `,
       "To count the households you could sell to here, use the Profiles tab."),
     h("div", { class: "grid cols-2" },
-      card("Spending by category", "$ per household per year", barsEl),
+      card("Spending by category", "$ per household per year; food is only in the table below", barsEl),
       card("Who spends it?", "US $ per household, by household income", h("div", { class: "toolbar", style: "margin-bottom:4px" }, pick), pickOut, incEl)),
     h("div", { class: "card", style: "margin-top:16px" },
       h("div", { class: "card-head" }, h("h3", {}, "All categories"),
@@ -55,12 +55,29 @@ async function householdSpending(box, params) {
 
   const drawIncome = () => {
     const r = d.rows.find((x) => x.code === pick.value);
-    store.set("spendCategory", r.code);
+    store.set("spendGood", r.code);
     pickOut.textContent = `Households earning $200k or more spend ${fmt(r.top_ratio)} times the US average of ${fmt(r.us, "money")}.`;
     groupedBars(incEl, d.brackets, [{ name: r.label, values: r.by_bracket, color: US }], { kind: "money" });
   };
   pick.addEventListener("change", drawIncome);
   drawIncome();
+}
+
+/** BEA consumer spending on luggage and similar items: every seller, so direct-to-consumer brands are inside it.
+ *  The $4B comparison is the BLS average ($29) times about 135 million US households. */
+async function luggageMarket(box, keys) {
+  if (!keys.fred) return; // the retail section below already asks for the key
+  try {
+    const s = await api("/api/trends/fred", { series_id: "DLUGRC1A027NBEA" });
+    const last = s.points.at(-1), prev = s.points.at(-2);
+    const el = h("div", { class: "chart short" });
+    box.replaceChildren(h("div", { style: "margin-bottom:16px" }, card("US spending on luggage and similar items", "consumer spending per year, not inflation-adjusted",
+      h("div", { class: "stat-big" }, fmt(last.value * 1e9, "money_compact")),
+      h("div", { class: "muted small" }, `${last.date.slice(0, 4)}${prev ? `, ${fmt(100 * (last.value / prev.value - 1), "pct")} change in a year` : ""}. From stores and online. This is much broader than suitcases: the household survey below, at about $29 per household, points to roughly $4B a year for luggage alone. No free source separates direct-to-consumer brands.`), el)));
+    lineChart(el, [{ name: "US luggage and similar items", points: s.points.map((p) => ({ ...p, value: p.value * 1e9 })) }], { kind: "money", yTitle: "$ a year" });
+  } catch (e) {
+    box.replaceChildren(h("div", { class: "notice" }, `US luggage spending: ${e.message}`));
+  }
 }
 
 async function retailSales(box, keys) {

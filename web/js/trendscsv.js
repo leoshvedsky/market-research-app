@@ -1,6 +1,6 @@
 // Read a CSV downloaded from Google Trends. Google has no open API, so the person downloads the file.
-// Time files:   "Week,coffee shop: (California)" then "2025-12-21,74"
-// Region files: "Metro,coffee shop: (12/21/24 - 12/21/25)" then "Los Angeles CA,81"
+// Time files:   "Week,luggage: (California)" then "2025-12-21,74"
+// Region files: "Metro,luggage: (12/21/24 - 12/21/25)" then "Los Angeles CA,81"
 
 function cells(line) {
   const out = [];

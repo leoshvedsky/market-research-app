@@ -9,7 +9,7 @@ import mapView from "./js/views/map.js";
 import trends from "./js/views/trends.js";
 import compare from "./js/views/compare.js";
 import about from "./js/views/about.js";
-import { renderIndustryBar } from "./js/industry.js";
+import { DEFAULT_NAICS, renderIndustryBar } from "./js/industry.js";
 
 const VIEWS = { overview, customers, profiles, spending, competition, map: mapView, trends, compare, about };
 const USES_INDUSTRY = new Set(["customers", "profiles", "competition", "map"]);
@@ -17,7 +17,7 @@ const $ = (id) => document.getElementById(id);
 
 const state = {
   level: "county", state: "06", county: "037", zip: "", tab: "overview",
-  naics: "722511", status: null, states: [], counties: [],
+  naics: DEFAULT_NAICS, status: null, states: [], counties: [],
 };
 
 function readHash() {

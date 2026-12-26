@@ -23,7 +23,7 @@ export default async function competition(view, { params, state, rerender }) {
   body.replaceChildren();
   const [main] = biz.comparison;
   if (!main || !main.estab) {
-    body.append(h("div", { class: "notice" }, "No establishments with paid employees are reported for this type of business here. The Census Bureau also suppresses very small counts; try a broader category in the filter above."));
+    body.append(h("div", { class: "notice" }, "No establishments with paid employees are reported for this type of business here. The Census Bureau also suppresses very small counts; try a broader category in the filter above, such as 4483 (jewelry, luggage and leather goods) or 454110 (online sellers)."));
   }
 
   const names = biz.comparison.map((r) => shortName(r.name));

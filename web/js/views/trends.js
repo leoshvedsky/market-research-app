@@ -63,8 +63,8 @@ const SPANS = [["today 12-m", "Past 12 months"], ["today 5-y", "Past 5 years"], 
 function search(box, params, state) {
   const st = params.state ? state.states.find((s) => s.fips === params.state) : null;
   const geo = st ? `US-${st.postal}` : "US", place = st ? st.name : "United States";
-  const terms = h("input", { type: "text", value: store.get("searchTerms", ""), maxlength: "200", style: "width:min(360px, 100%)",
-    placeholder: "e.g. coffee shop, bakery", "aria-label": "Search terms, separated by commas" });
+  const terms = h("input", { type: "text", value: store.get("searchTerms", "luggage, carry on luggage, suitcase"), maxlength: "200", style: "width:min(360px, 100%)",
+    placeholder: "e.g. luggage, carry on luggage", "aria-label": "Search terms, separated by commas" });
   const span = h("select", { "aria-label": "Time range" }, SPANS.map(([v, l]) => h("option", { value: v }, l)));
   const file = h("input", { type: "file", accept: ".csv,text/csv", "aria-label": "Google Trends CSV file" });
   const out = h("div", {});

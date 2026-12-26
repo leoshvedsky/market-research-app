@@ -40,6 +40,7 @@ of scope for this version.
 - **Addressable market by customer profile:** a free, PRIZM-style view. Pick a profile (householder age and income) and see addressable households, share of the state or US market, concentration and households per competitor for every county or state, the neighborhood groups they live in, and which premium or everyday goods such households buy more of nationally.
 - **Household spending:** published US and regional averages for 24 categories, who spends it by income range, and US retail sales by type of store.
 - **Sentiment and search interest:** national consumer sentiment, expected inflation and saving rate, plus a Google Trends shortcut for your area that charts the CSV you download.
+- **Opens on direct-to-consumer luggage.** No statistics agency has that category, so each tab uses the closest match: luggage stores (NAICS 448320) for competitors, household luggage spending (BLS), consumer spending on luggage (BEA, through FRED), online sellers for retail sales, and luggage search terms. Everything else stays selectable. To change it, edit `DEFAULT_NAICS` in `web/js/industry.js`.
 - **Type-of-business filter:** drill down from sector to subsector, industry group, industry and specific business type (all ~1,900 NAICS codes), or search by name. Shared by the Customers, Profiles, Competition and Map tabs.
 - **Competition by industry:** a breakdown of every sub-category present in the area (click to drill in), with presets for common small businesses. Establishments, employees, average pay, establishments per 10,000 residents, size classes, plus businesses with no employees (Nonemployer Statistics).
 - **Maps and rankings:** 21 demographic metrics, competitor density or BEA per capita income, across all states or all counties in a state. Sortable tables.
@@ -146,6 +147,12 @@ tests/               offline tests with mocked APIs
 - **County Business Patterns** counts only establishments with paid employees and
   suppresses some small counts. Nonemployer Statistics fills in sole proprietors at the
   county and state level.
+- **Luggage stand-ins.** NAICS 448320 counts stores with staff, not online-only brands, and about 74
+  counties have a published count. NAICS 454110 counts all online sellers with no product split.
+  BLS luggage spending comes from few households a year, so the app shows a 3-year average;
+  read differences between income ranges as rough. BEA luggage spending covers every seller but
+  includes "similar personal items", and at $51B (2025) it is far above the roughly $4B the BLS
+  survey implies for luggage alone.
 - **Customer profiles** count households from ACS table B19037, which publishes age of householder
   and income together. An addressable household fits the profile; it is not a forecast of buyers.
   The ACS $60,000-74,999 range straddles a BLS boundary and is split two thirds / one third.
@@ -229,6 +236,9 @@ series carry the terms of their original sources.
 - U.S. Bureau of Labor Statistics. "Consumer Expenditures 2025" (news release, October 29, 2026). https://www.bls.gov/news.release/archives/cesan_10292026.htm
 - Singleton, A. et al. US Geodemographic Classification: paper in *EPJ Data Science* (2024), https://epjdatascience.springeropen.com/articles/10.1140/epjds/s13688-024-00466-1; data, https://github.com/alexsingleton/US_Geodemographic
 - U.S. Census Bureau. "B19037: Age of Householder by Household Income." https://api.census.gov/data/2024/acs/acs5/groups/B19037.html
+- U.S. Bureau of Economic Analysis. "Personal consumption expenditures: Luggage and similar personal items" (DLUGRC1A027NBEA). https://fred.stlouisfed.org/series/DLUGRC1A027NBEA
+- U.S. Census Bureau. "Retail Sales: Electronic Shopping and Mail-Order Houses" (MRTSSM4541USS). https://fred.stlouisfed.org/series/MRTSSM4541USS
+- U.S. Bureau of Labor Statistics. "CE UCC to CPI ELI Concordance" (item 430130, luggage). https://www.bls.gov/cpi/additional-resources/ce-cpi-concordance.htm
 - University of Michigan. "Surveys of Consumers." https://www.sca.isr.umich.edu/
 - Federal Reserve Bank of St. Louis. "Advance Monthly Sales for Retail and Food Services" (release 9). https://alfred.stlouisfed.org/release?rid=9
 - Google. "Export, embed, and cite Trends data." https://support.google.com/trends/answer/4365538

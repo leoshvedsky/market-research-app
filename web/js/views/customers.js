@@ -4,11 +4,15 @@ import { api, card, fmt, h, loading, store } from "../util.js";
 import { groupedBars, legend } from "../charts.js";
 import { shortName } from "./overview.js";
 
+// BLS: average US household spending on luggage, rounded (see the Spending tab).
+const LUGGAGE_SPEND = 30;
+
 export default async function customers(view, { params, state }) {
   view.append(loading("Loading customer profile…"));
   const data = await api("/api/profile", params);
   const a = data.area, pop = a.metrics.population, hh = a.metrics.households;
-  const saved = store.get("segment", { ages: ["25-34", "35-44"], incomes: ["$75-100k", "$100-150k", "$150-200k", "$200k+"], spend: 500 });
+  const saved = store.get("segment", { ages: ["25-34", "35-44"], incomes: ["$75-100k", "$100-150k", "$150-200k", "$200k+"], spend: LUGGAGE_SPEND });
+  if (saved.spend === 500) saved.spend = LUGGAGE_SPEND; // the old placeholder, saved before luggage became the default
   view.replaceChildren();
 
   const chips = (items, key, selected) => h("div", { class: "checks" }, items.map((it) =>
@@ -24,7 +28,8 @@ export default async function customers(view, { params, state }) {
       card("Who are your customers? Age", "Pick the age bands you sell to", ageBox),
       card("Household income", "Pick the income bands you sell to", incBox)),
     h("div", { class: "card", style: "margin-top:16px" },
-      h("div", { class: "toolbar" }, h("label", {}, "Annual spend per target household in your category ($)", spend)),
+      h("div", { class: "toolbar" }, h("label", {}, "Annual spend per target household in your category ($)", spend),
+        h("span", { class: "muted small" }, `$${LUGGAGE_SPEND} is about the US average for luggage`)),
       out),
     h("div", { class: "grid cols-2", style: "margin-top:16px" },
       card("Segment share vs benchmarks", "% of residents / households", legend([a, ...data.benchmarks].map((p) => shortName(p.name))), segEl),
