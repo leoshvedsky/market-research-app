@@ -100,3 +100,10 @@ def test_goods_lean_as_expected():
 def test_bad_profile_input_returns_400(bad):
     r = client.get("/api/profiles/overlay", params={**PREMIUM, "state": "06", **bad})
     assert r.status_code == 400
+
+
+def test_every_profile_and_group_has_a_definition():
+    cat = client.get("/api/profiles/catalog").json()
+    assert all(s["about"] for s in cat["segments"])
+    assert [g["code"] for g in cat["groups"]] == list("ABCDEFG") and all(g["about"] for g in cat["groups"])
+    assert 99 < sum(g["us"] for g in cat["groups"]) <= 100.1  # a sliver of block groups is unclassified

@@ -32,9 +32,20 @@ export default async function profiles(view, { params, state }) {
   const mapEl = h("div", { class: "chart map" }), rankBox = h("div", {}), csvBtn = h("button", {}, "Download CSV");
   const hoods = h("div", { style: "margin-top:16px" });
   const leanEl = h("div", { class: "chart tall" });
+  const define = (term, note, text) => [h("dt", {}, term, note ? h("span", { class: "muted small" }, ` · ${note}`) : null), h("dd", {}, text)];
+  const definitions = h("div", { class: "grid cols-2", style: "margin-top:16px" },
+    card("Customer profiles", "the presets you can pick above", h("dl", { class: "sources" },
+      cat.segments.map((s) => define(s.label, null, s.about)),
+      define("Custom", null, "Any mix of the age and income boxes you tick.")),
+      h("p", { class: "small muted" }, "Age is the householder's: the person, or one of the people, whose name is on the home. Income is for the whole household, before taxes.")),
+    card("Neighborhood groups", "kinds of place, from the US Geodemographic Classification", h("dl", { class: "sources" },
+      cat.groups.map((g) => define(g.name, `${fmt(g.us, "pct")} of US households, ${fmt(g.premium, "pct")} of them earn $150k+`, g.about))),
+      h("p", { class: "small muted" }, "Short summaries of the authors' longer descriptions. They describe what is typical of an area; individual households differ. The authors chose the names, with AI help. Percentages: Census, 2020-2024.")));
+  const aboutEl = h("span", { class: "muted small" });
   view.replaceChildren(
     h("div", { class: "card" },
-      h("div", { class: "toolbar" }, labelled("Customer profile", segment)),
+      h("div", { class: "toolbar" }, labelled("Customer profile", segment), aboutEl,
+        h("button", { onclick: () => definitions.scrollIntoView({ behavior: "smooth" }) }, "All definitions")),
       h("div", { class: "grid cols-2" },
         h("div", {}, h("div", { class: "muted small" }, "Age of householder"), ageBox),
         h("div", {}, h("div", { class: "muted small" }, "Household income"), incBox))),
@@ -43,6 +54,7 @@ export default async function profiles(view, { params, state }) {
     h("div", { class: "grid cols-2" }, card("Where they are", "Darker = higher", mapEl),
       h("div", { class: "card" }, h("div", { class: "card-head" }, h("h3", {}, "Rankings"), csvBtn), rankBox)),
     hoods,
+    definitions,
     h("div", { class: "grid cols-2", style: "margin-top:16px" },
       card("What these households buy more of", "spending vs the average US household; 1.0 = average (national figures)", leanEl),
       card("How these numbers are built", null, h("ul", { class: "small muted" },
@@ -95,6 +107,7 @@ export default async function profiles(view, { params, state }) {
 
   async function update() {
     const mine = ++turn;
+    aboutEl.textContent = cat.segments.find((s) => s.key === segment.value)?.about || "Your own mix of ages and incomes.";
     const ages = pick(ageBox), incomes = pick(incBox);
     if (!ages.length || !incomes.length) {
       tiles.replaceChildren(h("div", { class: "notice" }, "Pick at least one age and one income range."));

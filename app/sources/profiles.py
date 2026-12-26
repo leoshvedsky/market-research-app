@@ -31,16 +31,22 @@ INCOME_KEYS = [b["key"] for b in BRACKETS]
 
 # Starting points only: these cut-offs are this app's choice, not an official definition.
 SEGMENTS: list[dict[str, Any]] = [
-    {"key": "premium", "label": "Premium households ($150k+)", "ages": AGE_KEYS, "incomes": ["150_200", "200_up"]},
+    {"key": "premium", "label": "Premium households ($150k+)", "ages": AGE_KEYS, "incomes": ["150_200", "200_up"],
+     "about": "Any age, income of $150,000 or more. A broad starting point for higher-priced goods and services."},
     {"key": "young_pro", "label": "Younger professionals (25-44, $100k+)", "ages": ["25_44"],
-     "incomes": ["100_150", "150_200", "200_up"]},
+     "incomes": ["100_150", "150_200", "200_up"],
+     "about": "Householder aged 25 to 44, income of $100,000 or more. Set by age and income only; job type is not checked."},
     {"key": "established", "label": "Established affluent (45-64, $150k+)", "ages": ["45_64"],
-     "incomes": ["150_200", "200_up"]},
+     "incomes": ["150_200", "200_up"],
+     "about": "Householder aged 45 to 64, income of $150,000 or more. Mostly peak earning years."},
     {"key": "retirees", "label": "Comfortable older households (65+, $70k+)", "ages": ["65_up"],
-     "incomes": ["70_100", "100_150", "150_200", "200_up"]},
-    {"key": "middle", "label": "Middle income ($50-100k)", "ages": AGE_KEYS, "incomes": ["50_70", "70_100"]},
+     "incomes": ["70_100", "100_150", "150_200", "200_up"],
+     "about": "Householder aged 65 or older, income of $70,000 or more. Some still work. Savings and home equity are not counted."},
+    {"key": "middle", "label": "Middle income ($50-100k)", "ages": AGE_KEYS, "incomes": ["50_70", "70_100"],
+     "about": "Any age, income of $50,000 to $100,000. Close to the middle of the US income range."},
     {"key": "value", "label": "Value seekers (under $50k)", "ages": AGE_KEYS,
-     "incomes": ["lt15", "15_30", "30_40", "40_50"]},
+     "incomes": ["lt15", "15_30", "30_40", "40_50"],
+     "about": "Any age, income under $50,000. The name describes budget size, not a proven taste for bargains."},
 ]
 
 LOOKUP_URL = "https://cdn.jsdelivr.net/gh/alexsingleton/US_Geodemographic@master/data/outputs/lookup.csv"
@@ -48,6 +54,26 @@ GROUPS = {
     "A": "Commuting Families", "B": "Young Professionals", "C": "Aging Agricultural Settlers",
     "D": "Prosperous Professionals", "E": "Culturally Rich Achievers", "F": "Economic Adversity",
     "G": "Urban Melting Pot",
+}
+
+# Our short summaries of the authors' longer descriptions. `us` is the share of US households
+# living in the group and `premium` the share of the group's households earning $150k or more,
+# both from block group table B19037, ACS 2020-2024 (50 states and DC).
+GROUP_NOTES: dict[str, dict[str, Any]] = {
+    "A": {"us": 12.5, "premium": 21.0, "about": "Lower-middle to upper-middle incomes in older, mostly owner-occupied "
+          "houses. Early starts and jobs in transport, warehousing, utilities and support services are common."},
+    "B": {"us": 7.7, "premium": 24.3, "about": "Young, highly educated renters in apartment buildings, often living alone. "
+          "Many walk, cycle or use transit. Incomes range from student-level to high."},
+    "C": {"us": 19.8, "premium": 15.4, "about": "Older residents in rural and small-town areas. Mostly owned houses and "
+          "mobile homes, lower to middle incomes, and more farming, forestry and fishing jobs than elsewhere."},
+    "D": {"us": 17.6, "premium": 46.3, "about": "The highest-income group. Mostly married couples and families in large "
+          "owned houses, with degrees and professional or management jobs. More work from home."},
+    "E": {"us": 19.1, "premium": 27.7, "about": "Older than average and well educated, with above-average incomes. "
+          "A mix of owned houses and apartment buildings, and many professional, education and health jobs."},
+    "F": {"us": 11.2, "premium": 7.2, "about": "The lowest-income group. Fairly young, with more renting, older housing "
+          "and vacant homes. Many households rely on a smartphone for internet access."},
+    "G": {"us": 12.1, "premium": 9.6, "about": "Younger city renters in apartments and attached houses, mostly on lower "
+          "incomes. Many languages spoken, more transit use, and many service and warehouse jobs."},
 }
 
 
@@ -82,7 +108,9 @@ def catalog() -> dict[str, Any]:
         cats.append({**c, "elasticity": e, "lean": None if c["code"] in NOT_GOODS else lean(e)})
     return {"ages": [{"key": k, "label": label} for k, label, _ in AGES],
             "incomes": [{"key": b["key"], "label": b["label"]} for b in BRACKETS],
-            "segments": SEGMENTS, "categories": cats, "cex_year": snapshot()["year"]}
+            "segments": SEGMENTS,
+            "groups": [{"code": k, "name": name, **GROUP_NOTES[k]} for k, name in GROUPS.items()],
+            "categories": cats, "cex_year": snapshot()["year"]}
 
 
 # --------------------------------------------------------------------------- households
