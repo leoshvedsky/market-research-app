@@ -107,3 +107,22 @@ def test_every_profile_and_group_has_a_definition():
     assert all(s["about"] for s in cat["segments"])
     assert [g["code"] for g in cat["groups"]] == list("ABCDEFG") and all(g["about"] for g in cat["groups"])
     assert 99 < sum(g["us"] for g in cat["groups"]) <= 100.1  # a sliver of block groups is unclassified
+
+
+def test_overlay_joins_counties_from_several_states():
+    asked = []
+
+    def by_state(request: httpx.Request) -> httpx.Response:
+        state = request.url.params.get("in", "state:").split(":")[1]
+        if state:
+            asked.append(state)
+        return responder([{"geo": {"state": state, "county": "001"}, "cells": {52: 100, 20: 300}}])(request)
+
+    with respx.mock:
+        cache.clear()
+        respx.get(url__startswith="https://api.census.gov").mock(side_effect=by_state)
+        body = client.get("/api/profiles/overlay", params={**PREMIUM, "state": "06,36,06"}).json()
+    assert set(asked) == {"06", "36"}  # a repeated state is asked for once
+    assert [r["fips"] for r in body["rows"]] == ["06001", "36001"]
+    assert body["market"] == 200  # the market is every selected state together
+    assert [r["market_share"] for r in body["rows"]] == [50, 50]

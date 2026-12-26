@@ -61,6 +61,24 @@ def area_from(level: str, state: Optional[str], county: Optional[str], zip_code:
     return Area(level, state or None, county or None, zip_code or None)
 
 
+def _states(raw: Optional[str]) -> list[str]:
+    """One or more state FIPS codes, comma separated (e.g. "06,36")."""
+    codes = [s for s in dict.fromkeys((raw or "").split(",")) if s]
+    return [Area("state", s).state for s in codes or [""]]  # type: ignore[misc]  (validates each code)
+
+
+async def _by_state(raw: Optional[str], fetch) -> list[Any]:
+    """Run `fetch(state)` for each state, a few at a time, and join the rows."""
+    limit = asyncio.Semaphore(4)
+
+    async def one(state: str) -> list[Any]:
+        async with limit:
+            return await fetch(state)
+
+    parts = await asyncio.gather(*(one(s) for s in _states(raw)))
+    return [row for part in parts for row in part]
+
+
 async def _gather_soft(*coros) -> list[Any]:
     """Run calls concurrently; a failed benchmark becomes None instead of failing the page."""
     results = await asyncio.gather(*coros, return_exceptions=True)
@@ -113,8 +131,9 @@ async def metric_map(metric: str, level: str = "state", state: Optional[str] = N
     if metric not in census.METRICS:
         raise ValueError(f"unknown metric {metric!r}")
     if level == "county":
-        Area("state", state)
-    rows = await census.metric_by_geography(metric, level, state)
+        rows = await _by_state(state, lambda s: census.metric_by_geography(metric, level, s))
+    else:
+        rows = await census.metric_by_geography(metric, level, None)
     return {"metric": metric, "meta": census.METRICS[metric], "level": level, "rows": rows}
 
 
@@ -127,7 +146,7 @@ async def naics() -> list[dict[str, str]]:
 def _per_10k(estab: Optional[float], pop: Optional[float]) -> Optional[float]:
     if estab is None or not pop:
         return None
-    return round(estab / pop * 10000, 2)
+    return round(estab / pop * 10000, 3)
 
 
 @app.get("/api/business")
@@ -156,9 +175,12 @@ async def business(naics: str, level: str = "state", state: Optional[str] = None
 @app.get("/api/business/map")
 async def business_map(naics: str, level: str = "state", state: Optional[str] = None) -> dict[str, Any]:
     if level == "county":
-        Area("state", state)
-    biz, pop = await asyncio.gather(census.industry_by_geography(naics, level, state),
-                                    census.metric_by_geography("population", level, state))
+        biz, pop = await asyncio.gather(
+            _by_state(state, lambda s: census.industry_by_geography(naics, level, s)),
+            _by_state(state, lambda s: census.metric_by_geography("population", level, s)))
+    else:
+        biz, pop = await asyncio.gather(census.industry_by_geography(naics, level, None),
+                                        census.metric_by_geography("population", level, None))
     pop_by = {r["fips"]: r["value"] for r in pop}
     names = {r["fips"]: r["name"] for r in pop}
     rows = []
@@ -234,8 +256,10 @@ async def trends_bea(level: str = "state", state: Optional[str] = None,
 
 @app.get("/api/bea/map")
 async def bea_map(state: str) -> dict[str, Any]:
-    Area("state", state)
-    return {"rows": await bea.per_capita_income_counties(state)}
+    rows: list[Any] = []
+    for s in _states(state):  # one cached national download, filtered per state
+        rows += await bea.per_capita_income_counties(s)
+    return {"rows": rows}
 
 
 # --------------------------------------------------------------------------- customer profiles
@@ -255,9 +279,8 @@ async def profiles_overlay(ages: str, incomes: str, level: str = "county",
     """Addressable market: households matching a customer profile, by place."""
     if level not in ("state", "county"):
         raise ValueError("level must be state or county")
-    if level == "county":
-        Area("state", state)
-    return await profiles.overlay(level, state, *_profile_choice(ages, incomes))
+    states = _states(state) if level == "county" else None
+    return await profiles.overlay(states, *_profile_choice(ages, incomes))
 
 
 @app.get("/api/profiles/neighborhoods")

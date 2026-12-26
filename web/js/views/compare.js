@@ -1,20 +1,13 @@
-// Compare: side-by-side profile of up to eight saved areas.
-import { api, card, downloadCSV, fmt, h, loading, store, table } from "../util.js";
+// Compare: side-by-side profile of the selected markets.
+import { api, downloadCSV, fmt, h, loading, table } from "../util.js";
 import { plot, seriesColor } from "../charts.js";
+import { eachMarket, marketParams } from "../markets.js";
 
-export default async function compare(view, { rerender }) {
-  const list = store.get("compare", []);
-  if (!list.length) {
-    view.append(h("div", { class: "notice" },
-      "Pick an area in the header and press “+ Compare”. Add a few candidate locations (counties, ZIPs or states) to see them side by side."));
-    return;
-  }
-  view.append(loading("Loading saved areas…"));
+export default async function compare(view, { state, markets }) {
+  view.append(loading("Loading selected markets…"));
   const catalog = await api("/api/metrics");
-  const results = await Promise.all(list.map((a) => {
-    const { label, ...params } = a;
-    return api("/api/profile", params).then((d) => ({ label, p: d.area })).catch((e) => ({ label, error: e.message }));
-  }));
+  const results = (await eachMarket(markets, state.states, (k) => api("/api/profile", marketParams(k))))
+    .map((r) => ({ label: r.label, p: r.data?.area, error: r.error }));
   view.replaceChildren();
 
   const metricSel = h("select", { "aria-label": "Metric to chart" }, Object.entries(catalog).map(([k, m]) =>
@@ -29,16 +22,12 @@ export default async function compare(view, { rerender }) {
   const cols = [{ key: "metric", label: "Metric" }, ...ok.map((x, i) => ({ key: "f" + i, label: x.label }))];
 
   view.append(
-    h("div", { class: "toolbar" }, h("span", { class: "muted" }, `${list.length} saved area${list.length > 1 ? "s" : ""}`),
-      h("button", { onclick: () => { store.set("compare", []); rerender(); } }, "Clear all")),
+    markets.length < 2 ? h("div", { class: "notice small" }, "Only one market is selected. Use “Select several…” or “+ Add market” at the top to compare more.") : "",
     results.filter((r) => r.error).map((r) => h("div", { class: "notice small" }, `${r.label}: ${r.error}`)),
-    h("div", { class: "grid cols-2" },
-      h("div", { class: "card" }, h("div", { class: "card-head" }, h("h3", {}, "Chart a metric"), metricSel), chartEl),
-      h("div", { class: "card" }, h("div", { class: "card-head" }, h("h3", {}, "Saved areas"),
-        h("button", { onclick: () => downloadCSV("comparison.csv", rows, [{ key: "metric", label: "Metric" }, ...ok.map((x, i) => ({ key: "a" + i, label: x.label }))]) }, "Download CSV")),
-        h("ul", {}, list.map((a, i) => h("li", {}, a.label, " ",
-          h("button", { class: "icon-btn small", "aria-label": `Remove ${a.label}`, onclick: () => { list.splice(i, 1); store.set("compare", list); rerender(); } }, "×")))))),
-    h("div", { style: "margin-top:16px" }, card("All metrics", null, table(rows, cols))));
+    h("div", { class: "card" }, h("div", { class: "card-head" }, h("h3", {}, "Chart a metric"), metricSel), chartEl),
+    h("div", { class: "card", style: "margin-top:16px" }, h("div", { class: "card-head" }, h("h3", {}, "All metrics"),
+      h("button", { onclick: () => downloadCSV("comparison.csv", rows, [{ key: "metric", label: "Metric" }, ...ok.map((x, i) => ({ key: "a" + i, label: x.label }))]) }, "Download CSV")),
+      table(rows, cols)));
 
   const draw = () => {
     const k = metricSel.value, m = catalog[k];

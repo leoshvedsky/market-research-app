@@ -1,6 +1,7 @@
 // Map & rankings: one measure across every state, or every county in a state.
 import { api, card, downloadCSV, fmt, h, loading, store, table } from "../util.js";
 import { choropleth } from "../charts.js";
+import { scopeName, statesOf } from "../markets.js";
 
 let countyGeo = null;
 export async function countyShapes() {
@@ -8,10 +9,10 @@ export async function countyShapes() {
   return countyGeo;
 }
 
-export default async function mapView(view, { state }) {
+export default async function mapView(view, { state, markets }) {
   const catalog = await api("/api/metrics");
   const prefs = store.get("map", { source: "acs", metric: "median_hh_income", scope: state.level === "county" ? "county" : "state" });
-  const stateName = state.states.find((s) => s.fips === state.state)?.name || "selected state";
+  const stateList = statesOf(markets, state.state), stateName = scopeName(stateList, state.states), inStates = stateList.join(",");
 
   const source = h("select", { "aria-label": "Measure type" },
     h("option", { value: "acs", selected: prefs.source === "acs" }, "Demographics (ACS)"),
@@ -39,13 +40,13 @@ export default async function mapView(view, { state }) {
     try {
       let rows, valueKey = "value", kind, label;
       if (p.source === "acs") {
-        const d = await api("/api/map", { metric: p.metric, level: p.scope, state: state.state });
+        const d = await api("/api/map", { metric: p.metric, level: p.scope, state: inStates });
         rows = d.rows; kind = d.meta.kind; label = d.meta.label;
       } else if (p.source === "biz") {
-        const d = await api("/api/business/map", { naics: state.naics, level: p.scope, state: state.state });
+        const d = await api("/api/business/map", { naics: state.naics, level: p.scope, state: inStates });
         rows = d.rows; valueKey = "estab_per_10k"; kind = "num"; label = "Establishments per 10k";
       } else {
-        const d = await api("/api/bea/map", { state: state.state });
+        const d = await api("/api/bea/map", { state: inStates });
         rows = d.rows; kind = "money"; label = "Per capita personal income";
       }
       const postal = Object.fromEntries(state.states.map((s) => [s.fips, s.postal]));

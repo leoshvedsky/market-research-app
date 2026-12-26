@@ -188,11 +188,18 @@ def goods_multiples(us_counts: dict[str, float]) -> dict[str, float | None]:
     return out
 
 
-async def overlay(level: str, state: str | None, ages: list[str], incomes: list[str]) -> dict[str, Any]:
-    """Addressable households in every state, or every county in a state, with the US benchmark."""
-    geo = {"for": "state:*"} if level == "state" else {"for": "county:*", "in": f"state:{state}"}
+async def overlay(states: list[str] | None, ages: list[str], incomes: list[str]) -> dict[str, Any]:
+    """Addressable households in every county of `states`, or in every state when None, with the US benchmark."""
+    geos = [{"for": "state:*"}] if states is None else [{"for": "county:*", "in": f"state:{s}"} for s in states]
     lines = profile_lines(ages, incomes)
-    us_rows, area_rows = await asyncio.gather(_b19037({"for": "us:1"}), _b19037(geo, moe=True))
+    limit = asyncio.Semaphore(4)
+
+    async def fetch(geo: dict[str, str]) -> list[dict[str, str]]:
+        async with limit:
+            return await _b19037(geo, moe=True)
+
+    us_rows, *parts = await asyncio.gather(_b19037({"for": "us:1"}), *(fetch(g) for g in geos))
+    area_rows = [r for part in parts for r in part]
     us_total, us_found = (to_number(us_rows[0].get("B19037_001E")), match(us_rows[0], lines)) if us_rows else (None, None)
     if not us_total or us_found is None:
         raise UpstreamError("Census", "The US benchmark for this table is not available.", 404)
@@ -213,7 +220,7 @@ async def overlay(level: str, state: str | None, ages: list[str], incomes: list[
     market = sum(r["matched"] for r in rows)
     for r in rows:
         r["market_share"] = 100 * r["matched"] / market if market else None
-    return {"level": level, "us_share": us_share, "market": market, "rows": rows,
+    return {"level": "state" if states is None else "county", "us_share": us_share, "market": market, "rows": rows,
             "goods": goods_multiples(us_found)}
 
 

@@ -43,9 +43,10 @@ of scope for this version.
 - **Opens on direct-to-consumer luggage.** No statistics agency has that category, so each tab uses the closest match: luggage stores (NAICS 448320) for competitors, household luggage spending (BLS), consumer spending on luggage (BEA, through FRED), online sellers for retail sales, and luggage search terms. Everything else stays selectable. To change it, edit `DEFAULT_NAICS` in `web/js/industry.js`.
 - **Type-of-business filter:** drill down from sector to subsector, industry group, industry and specific business type (all ~1,900 NAICS codes), or search by name. Shared by the Customers, Profiles, Competition and Map tabs.
 - **Competition by industry:** a breakdown of every sub-category present in the area (click to drill in), with presets for common small businesses. Establishments, employees, average pay, establishments per 10,000 residents, size classes, plus businesses with no employees (Nonemployer Statistics).
-- **Maps and rankings:** 21 demographic metrics, competitor density or BEA per capita income, across all states or all counties in a state. Sortable tables.
+- **Maps and rankings:** 21 demographic metrics, competitor density or BEA per capita income, across all states or all counties in one or more states. Sortable tables.
 - **Trends:** BLS monthly unemployment and labor force; BEA personal income, per capita income, population and GDP; FRED series with presets plus any series ID you type.
-- **Compare:** save up to eight areas and see them side by side.
+- **Several markets at once:** press "Select several…" to tick any mix of states and counties (up to 30), or add them one by one with "+ Add market", ZIP codes included. Profiles and Customers add them up without counting overlaps twice; Map & rankings covers the counties of every selected state; Competition lists them with a total; Overview, Spending and Trends show the one you click. The selection is kept in the page address, so it can be bookmarked.
+- **Compare:** every selected market side by side.
 - **CSV export** on every table, **light and dark themes**, shareable URLs (the area and tab live in the address bar).
 - **Fast and quota-friendly:** every agency response is cached on disk for 30 days (configurable).
 - **Keys stay private:** keys live in a git-ignored `.env` file and are used only by the local server.

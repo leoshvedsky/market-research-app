@@ -34,7 +34,8 @@
       <select id="county" aria-label="County"></select>
       <input type="text" id="zip" inputmode="numeric" maxlength="5" placeholder="ZIP" aria-label="ZIP code">
       <button class="primary" type="submit">Show</button>
-      <button type="button" id="add-compare" title="Add this area to the Compare tab">+ Compare</button>
+      <button type="button" id="add-market" title="Add this area to the markets you already have">+ Add market</button>
+      <button type="button" id="pick-markets" title="Tick several states and counties at once">Select several…</button>
       <button type="button" class="icon-btn" id="theme" title="Toggle light/dark" aria-label="Toggle light or dark theme"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
     </form>
   </header>
@@ -55,6 +56,7 @@
 
   <main>
     <div id="key-notice"></div>
+    <div id="market-bar" class="market-bar hidden" aria-label="Selected markets"></div>
     <div class="area-title"><h2 id="area-name">…</h2><span id="area-sub" class="muted"></span></div>
     <section id="view" aria-live="polite"></section>
   </main>

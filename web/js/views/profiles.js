@@ -1,6 +1,7 @@
 // Profiles: size the addressable market for a customer profile (age x income) in each place.
 import { api, card, downloadCSV, fmt, h, loading, store, table } from "../util.js";
 import { choropleth, groupedBars, plot, seriesColor } from "../charts.js";
+import { eachMarket, isCounty, isState, isZip, scopeName, statesOf, withoutOverlaps } from "../markets.js";
 import { countyShapes } from "./map.js";
 
 const MEASURES = {
@@ -11,11 +12,12 @@ const MEASURES = {
 };
 const LEAN = [["premium", "Premium-leaning goods", 0], ["neutral", "In between", 2], ["everyday", "Everyday goods", 1]]; // name, series color
 
-export default async function profiles(view, { params, state }) {
+export default async function profiles(view, { state, markets }) {
   view.append(loading("Loading profiles…"));
   const cat = await api("/api/profiles/catalog");
   const saved = store.get("profile", { ...cat.segments[0], measure: "matched", scope: "county" });
-  const stateName = state.states.find((s) => s.fips === state.state)?.name || "selected state";
+  const stateList = statesOf(markets, state.state), stateName = scopeName(stateList, state.states);
+  const postal = Object.fromEntries(state.states.map((s) => [s.fips, s.postal]));
 
   const option = (value, label, current) => h("option", { value, selected: value === current }, label);
   const segment = h("select", { "aria-label": "Customer profile" },
@@ -30,6 +32,7 @@ export default async function profiles(view, { params, state }) {
 
   const tiles = h("div", { class: "kpis", style: "margin-top:16px" });
   const mapEl = h("div", { class: "chart map" }), rankBox = h("div", {}), csvBtn = h("button", {}, "Download CSV");
+  const marketBox = h("div", {});
   const hoods = h("div", { style: "margin-top:16px" });
   const leanEl = h("div", { class: "chart tall" });
   const define = (term, note, text) => [h("dt", {}, term, note ? h("span", { class: "muted small" }, ` · ${note}`) : null), h("dd", {}, text)];
@@ -50,6 +53,7 @@ export default async function profiles(view, { params, state }) {
         h("div", {}, h("div", { class: "muted small" }, "Age of householder"), ageBox),
         h("div", {}, h("div", { class: "muted small" }, "Household income"), incBox))),
     tiles,
+    marketBox,
     h("div", { class: "toolbar" }, labelled("Show", measure), scope),
     h("div", { class: "grid cols-2" }, card("Where they are", "Darker = higher", mapEl),
       h("div", { class: "card" }, h("div", { class: "card-head" }, h("h3", {}, "Rankings"), csvBtn), rankBox)),
@@ -72,26 +76,75 @@ export default async function profiles(view, { params, state }) {
   let turn = 0;
 
   async function drawNeighborhoods(query, mine) {
-    if (params.level !== "county") {
-      hoods.replaceChildren(h("div", { class: "notice small" }, "Pick a county at the top to see which kinds of neighborhood these households live in."));
+    const counties = markets.filter(isCounty);
+    if (!counties.length) {
+      hoods.replaceChildren(h("div", { class: "notice small" }, "Select one or more counties to see which kinds of neighborhood these households live in."));
       return;
     }
     hoods.replaceChildren(loading("Loading neighborhoods (large counties take a few seconds)…"));
     try {
-      const d = await api("/api/profiles/neighborhoods", { ...query, state: params.state, county: params.county });
+      const got = await eachMarket(counties, state.states, (k) =>
+        api("/api/profiles/neighborhoods", { ...query, state: k.slice(0, 2), county: k.slice(2) }));
       if (mine !== turn) return;
+      const ok = got.filter((g) => g.data), failed = got.filter((g) => g.error);
+      if (!ok.length) throw new Error(failed[0].error);
+      const d = combineGroups(ok.map((g) => g.data));
+      const covers = ok.length === 1 ? ok[0].label : `${ok.length} counties combined`;
       const el = h("div", { class: "chart" });
       hoods.replaceChildren(h("div", { class: "grid cols-2" },
-        card("Kinds of neighborhood", "share of all households vs share of addressable households", el),
+        card("Kinds of neighborhood", `${covers}: share of all households vs share of addressable households`, el),
         card("Profile by neighborhood group", "open alternative to PRIZM, from 2016-2020 data", table(d.groups, [
           { key: "name", label: "Neighborhood group" }, { key: "households", label: "Households", kind: "count" },
-          { key: "matched", label: "Addressable", kind: "count" }, { key: "match_rate", label: "Share addressable", kind: "pct" }]))));
+          { key: "matched", label: "Addressable", kind: "count" }, { key: "match_rate", label: "Share addressable", kind: "pct" }]))),
+        failed.length ? h("p", { class: "muted small" }, `Not included: ${failed.map((f) => `${f.label} (${f.error})`).join("; ")}`) : "");
       await groupedBars(el, d.groups.map((g) => g.name), [
         { name: "All households", values: d.groups.map((g) => g.share_of_households), color: 2 },
         { name: "Addressable households", values: d.groups.map((g) => g.share_of_matched), color: 0 }], { kind: "pct", horizontal: true });
     } catch (e) {
       if (mine === turn) hoods.replaceChildren(h("div", { class: "notice" }, e.message));
     }
+  }
+
+  /** The selected markets one by one, plus their total without double counting. */
+  function drawMarkets(byState, byCounty, usRows) {
+    const national = byState.filter((r) => r.fips !== "72"); // Puerto Rico is not in the US totals
+    const add = (list, name) => {
+      const sum = (k, from = list) => from.reduce((s, r) => s + (r[k] || 0), 0);
+      const counted = list.filter((r) => r.estab), households = sum("households"), matched = sum("matched");
+      const share = households ? 100 * matched / households : null;
+      return { name, households, matched, moe: Math.round(Math.sqrt(list.reduce((s, r) => s + (r.moe || 0) ** 2, 0))), share,
+        index: share == null ? null : 100 * share / usRows.us_share, estab: counted.length ? sum("estab") : null,
+        per_estab: counted.length ? sum("matched", counted) / sum("estab", counted) : null, uncounted: list.length - counted.length };
+    };
+    const find = (k) => (k === "us" ? { ...add(national, "United States"), fips: "us" } : (isState(k) ? byState : byCounty).find((r) => r.fips === k));
+    const rows = markets.filter((k) => !isZip(k)).map(find).filter(Boolean);
+    const { keys, dropped } = withoutOverlaps(markets.filter((k) => !isZip(k)));
+    const inTotal = rows.filter((r) => keys.includes(r.fips));
+    if (!inTotal.length) {
+      tiles.replaceChildren(h("div", { class: "notice small" }, `US share for this profile: ${fmt(usRows.us_share, "pct")}. Select states or counties at the top to see their figures here. ZIP codes are not covered on this tab.`));
+      marketBox.replaceChildren();
+      return;
+    }
+    const total = inTotal.length === 1 ? inTotal[0] : add(inTotal, `Total, ${inTotal.length} markets`);
+    const onlyCounties = inTotal.every((r) => isCounty(r.fips));
+    const base = (onlyCounties ? byCounty.filter((r) => stateList.includes(r.fips.slice(0, 2))) : national).reduce((s, r) => s + r.matched, 0);
+    tiles.replaceChildren(
+      tile("Addressable households", fmt(total.matched, "count"), `± ${fmt(total.moe, "count")}, ${total.name}`),
+      tile("Share of households", fmt(total.share, "pct"), `US ${fmt(usRows.us_share, "pct")}, index ${fmt(total.index, "count")}`),
+      tile(`Share of the ${onlyCounties ? stateName : "US"} market`, fmt(base ? 100 * total.matched / base : null, "pct"), `of ${fmt(base, "count")} addressable households`),
+      tile("Addressable households per business", fmt(total.per_estab, "count"), total.estab
+        ? `${fmt(total.estab, "count")} in NAICS ${state.naics}${total.uncounted ? `; ${total.uncounted} market${total.uncounted > 1 ? "s" : ""} without a count left out` : ""}`
+        : `no count for NAICS ${state.naics}`));
+    if (markets.length < 2) { marketBox.replaceChildren(); return; }
+    const cols = [{ key: "name", label: "Market" }, { key: "matched", label: "Addressable", kind: "count" }, { key: "moe", label: "±", kind: "count" },
+      { key: "households", label: "All households", kind: "count" }, { key: "share", label: "Share", kind: "pct" }, { key: "index", label: "US = 100", kind: "count" },
+      { key: "estab", label: "Businesses", kind: "count" }, { key: "per_estab", label: "Per business", kind: "count" }];
+    const all = inTotal.length > 1 ? [...rows, total] : rows;
+    const notes = [dropped, markets.some(isZip) ? "ZIP codes are not covered on this tab." : ""].filter(Boolean).join(" ");
+    marketBox.replaceChildren(h("div", { class: "card", style: "margin-bottom:16px" },
+      h("div", { class: "card-head" }, h("h3", {}, "Selected markets"),
+        h("button", { onclick: () => downloadCSV(`profile-${segment.value}-markets.csv`, all, cols) }, "Download CSV")),
+      table(all, cols), notes ? h("p", { class: "muted small" }, notes) : null));
   }
 
   function drawGoods(multiples) {
@@ -119,23 +172,21 @@ export default async function profiles(view, { params, state }) {
     drawNeighborhoods(query, mine);
     mapEl.replaceChildren(loading()); rankBox.replaceChildren(); tiles.replaceChildren();
     try {
-      const where = { level: scope.value, state: scope.value === "county" ? state.state : undefined };
-      const [d, biz] = await Promise.all([api("/api/profiles/overlay", { ...query, ...where }),
-        api("/api/business/map", { naics: state.naics, ...where }).catch(() => null)]); // competitors are optional here
+      const load = async (level, codes) => {
+        const where = { level, state: codes?.join(",") };
+        const [d, biz] = await Promise.all([api("/api/profiles/overlay", { ...query, ...where }),
+          api("/api/business/map", { naics: state.naics, ...where }).catch(() => null)]); // competitors are optional here
+        const estab = Object.fromEntries((biz?.rows || []).map((r) => [r.fips, r.estab]));
+        const placeName = (r) => r.name.split(",")[0] + (level === "county" && codes.length > 1 ? `, ${postal[r.fips.slice(0, 2)]}` : "");
+        return { ...d, rows: d.rows.map((r) => ({ ...r, name: placeName(r), postal: postal[r.fips], estab: estab[r.fips] ?? null,
+          per_estab: estab[r.fips] ? r.matched / estab[r.fips] : null, reliability: r.reliable ? "OK" : "Low" })) };
+      };
+      const needStates = scope.value === "state" || markets.some((k) => k === "us" || isState(k));
+      const needCounties = scope.value === "county" || markets.some(isCounty);
+      const [byState, byCounty] = await Promise.all([needStates ? load("state") : null, needCounties ? load("county", stateList) : null]);
       if (mine !== turn) return;
-      const postal = Object.fromEntries(state.states.map((s) => [s.fips, s.postal]));
-      const estab = Object.fromEntries((biz?.rows || []).map((r) => [r.fips, r.estab]));
-      const rows = d.rows.map((r) => ({ ...r, name: r.name.split(",")[0], postal: postal[r.fips], estab: estab[r.fips] ?? null,
-        per_estab: estab[r.fips] ? r.matched / estab[r.fips] : null, reliability: r.reliable ? "OK" : "Low" }));
-
-      const here = rows.find((r) => r.fips === (scope.value === "county" ? params.state + params.county : params.state));
-      tiles.replaceChildren(...(here ? [
-        tile("Addressable households", fmt(here.matched, "count"), `± ${fmt(here.moe, "count")}, ${here.name}`),
-        tile("Share of households", fmt(here.share, "pct"), `US ${fmt(d.us_share, "pct")}, index ${fmt(here.index, "count")}`),
-        tile(`Share of the ${scope.value === "county" ? stateName : "US"} market`, fmt(here.market_share, "pct"), `of ${fmt(d.market, "count")} addressable households`),
-        tile("Addressable households per business", fmt(here.per_estab, "count"),
-          here.estab ? `${fmt(here.estab, "count")} in NAICS ${state.naics}` : `no count for NAICS ${state.naics}`),
-      ] : [h("div", { class: "notice small" }, `US share for this profile: ${fmt(d.us_share, "pct")}. Pick a state or county at the top to see its figures here.`)]));
+      const d = scope.value === "county" ? byCounty : byState, rows = d.rows;
+      drawMarkets(byState?.rows || [], byCounty?.rows || [], d);
 
       drawGoods(d.goods);
       const m = MEASURES[measure.value];
@@ -163,4 +214,18 @@ export default async function profiles(view, { params, state }) {
   [ageBox, incBox].forEach((box) => box.addEventListener("change", () => { segment.value = "custom"; update(); }));
   [measure, scope].forEach((el) => el.addEventListener("change", update));
   await update();
+}
+
+/** Add up neighborhood groups across counties and work out the shares again. */
+function combineGroups(parts) {
+  const sum = (k) => parts.reduce((s, p) => s + p[k], 0), households = sum("households"), matched = sum("matched");
+  const groups = new Map();
+  for (const g of parts.flatMap((p) => p.groups)) {
+    const t = groups.get(g.code) || { code: g.code, name: g.name, households: 0, matched: 0 };
+    t.households += g.households; t.matched += g.matched;
+    groups.set(g.code, t);
+  }
+  const pct = (a, b) => (b ? 100 * a / b : 0);
+  return { groups: [...groups.values()].sort((a, b) => b.matched - a.matched).map((g) => ({ ...g,
+    share_of_households: pct(g.households, households), share_of_matched: pct(g.matched, matched), match_rate: pct(g.matched, g.households) })) };
 }

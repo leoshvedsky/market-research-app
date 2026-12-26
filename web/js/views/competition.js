@@ -3,9 +3,10 @@
 import { api, card, downloadCSV, fmt, h, loading, table } from "../util.js";
 import { groupedBars, legend, plot, seriesColor } from "../charts.js";
 import { ancestry, naicsLabel } from "../industry.js";
+import { eachMarket, marketParams, withoutOverlaps } from "../markets.js";
 import { shortName } from "./overview.js";
 
-export default async function competition(view, { params, state, rerender }) {
+export default async function competition(view, { params, state, markets, rerender }) {
   const drill = (code) => { state.naics = code; rerender(); };
 
   // Breadcrumb: All sectors > Accommodation and Food Services > Food Services ... (each clickable)
@@ -16,6 +17,12 @@ export default async function competition(view, { params, state, rerender }) {
     h("button", { title: "Show every sector in this area", onclick: () => subCategories(subBox, params, "", drill) }, "All sectors"),
     path.map((c, i) => [h("span", { class: "muted" }, "›"),
       i === path.length - 1 ? h("strong", {}, `${labels[i]} (${c})`) : h("button", { onclick: () => drill(c) }, labels[i] || c)])));
+
+  if (markets.length > 1) {
+    const box = h("div", {}, loading("Loading the selected markets…"));
+    view.append(box);
+    marketTable(box, markets, state);
+  }
 
   const body = h("div", {}, loading("Loading County Business Patterns…"));
   view.append(body);
@@ -62,6 +69,22 @@ export default async function competition(view, { params, state, rerender }) {
 
   body.append(h("p", { class: "muted small" },
     "Sources: U.S. Census Bureau County Business Patterns (incl. ZIP Code Business Patterns) and Nonemployer Statistics. Nonemployer data is not published for ZIP codes. ZIP-level industry detail reports establishment counts only."));
+}
+
+/** Every selected market side by side, with a total that counts no place twice. */
+async function marketTable(box, markets, state) {
+  const got = await eachMarket(markets, state.states, (k) => api("/api/business", { ...marketParams(k), naics: state.naics }));
+  const rows = got.map((g) => ({ ...g.data?.comparison.find((c) => c.level === marketParams(g.key).level), key: g.key, name: g.label }));
+  const { keys, dropped } = withoutOverlaps(markets);
+  const counted = rows.filter((r) => keys.includes(r.key) && r.estab && r.population);
+  const sum = (k) => counted.reduce((s, r) => s + r[k], 0);
+  if (counted.length > 1) rows.push({ name: `Total, ${counted.length} markets with a count`, estab: sum("estab"), population: sum("population"),
+    estab_per_10k: 1e4 * sum("estab") / sum("population"), residents_per_estab: sum("population") / sum("estab") });
+  const cols = [{ key: "name", label: "Market" }, { key: "estab", label: "Establishments", kind: "count" }, { key: "population", label: "Residents", kind: "count" },
+    { key: "estab_per_10k", label: "Per 10k residents", kind: "num" }, { key: "residents_per_estab", label: "Residents per estab.", kind: "count" }];
+  box.replaceChildren(h("div", { class: "card", style: "margin-bottom:16px" }, h("div", { class: "card-head" }, h("h3", {}, "Selected markets"),
+    h("button", { onclick: () => downloadCSV(`competition-${state.naics}-markets.csv`, rows, cols) }, "Download CSV")), table(rows, cols),
+    h("p", { class: "muted small" }, `${dropped} The rest of this tab shows the market highlighted at the top.`.trim())));
 }
 
 async function subCategories(box, params, code, drill) {
