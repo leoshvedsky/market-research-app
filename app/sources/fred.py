@@ -15,10 +15,9 @@ BASE = "https://api.stlouisfed.org/fred"
 
 # Census advance monthly retail sales, US only, seasonally adjusted, $ millions.
 RETAIL = {
-    "RSAFS": "All retail and food services",
-    "RSFSDP": "Restaurants and bars",
-    "RSGCS": "Grocery stores",
-    "RSCCAS": "Clothing and accessory stores",
+    "MRTSSM4541USS": "Online and mail-order sellers",
+    "RSCCAS": "Clothing and accessory stores (includes luggage stores)",
+    "RSAFS": "All retail sales",
     "RSHPCS": "Health and personal care stores",
     "RSSGHBMS": "Sporting goods, hobby and book stores",
     "RSFHFS": "Furniture and home furnishings stores",
@@ -26,15 +25,19 @@ RETAIL = {
     "RSBMGESD": "Building materials and garden stores",
     "RSGMS": "General merchandise stores",
     "RSMVPD": "Motor vehicle and parts dealers",
-    "RSNSR": "Online and other nonstore retailers",
+    "RSGCS": "Grocery stores",
+    "RSFSDP": "Restaurants and bars",
 }
+
+# BEA annual consumer spending on luggage and similar personal items, $ billions, all sellers.
+LUGGAGE = {"id": "DLUGRC1A027NBEA", "label": "Consumer spending on luggage and similar items, $ billions (US)", "scope": "US"}
 
 
 def preset_series(area: Area) -> list[dict[str, str]]:
     """Curated series that describe the local consumer economy."""
     national = [
         {"id": "UMCSENT", "label": "Consumer sentiment (U. Michigan)", "scope": "US"},
-        {"id": "RSAFS", "label": "Retail & food services sales, $ millions (US)", "scope": "US"},
+        {"id": "RSAFS", "label": "All retail sales, $ millions (US)", "scope": "US"},
         {"id": "CPIAUCSL", "label": "Consumer Price Index, all items (US)", "scope": "US"},
     ]
     if area.level in ("state", "county"):
@@ -52,8 +55,8 @@ def preset_series(area: Area) -> list[dict[str, str]]:
         if area.level == "county":
             local = [{"id": f"PCPI{area.fips}", "label": "Per capita personal income, county",
                       "scope": "county"}]
-        return local + state + national
-    return national
+        return [LUGGAGE] + local + state + national
+    return [LUGGAGE] + national
 
 
 def year_over_year(points: list[dict[str, Any]]) -> dict[str, Any]:

@@ -1,17 +1,18 @@
 // Map & rankings: one measure across every state, or every county in a state.
 import { api, card, downloadCSV, fmt, h, loading, store, table } from "../util.js";
 import { choropleth } from "../charts.js";
+import { scopeName, statesOf } from "../markets.js";
 
 let countyGeo = null;
-async function counties() {
+export async function countyShapes() {
   if (!countyGeo) countyGeo = fetch("/assets/counties.geojson").then((r) => { if (!r.ok) throw new Error("County shapes unavailable"); return r.json(); });
   return countyGeo;
 }
 
-export default async function mapView(view, { state }) {
+export default async function mapView(view, { state, markets }) {
   const catalog = await api("/api/metrics");
   const prefs = store.get("map", { source: "acs", metric: "median_hh_income", scope: state.level === "county" ? "county" : "state" });
-  const stateName = state.states.find((s) => s.fips === state.state)?.name || "selected state";
+  const stateList = statesOf(markets, state.state), stateName = scopeName(stateList, state.states), inStates = stateList.join(",");
 
   const source = h("select", { "aria-label": "Measure type" },
     h("option", { value: "acs", selected: prefs.source === "acs" }, "Demographics (ACS)"),
@@ -39,19 +40,19 @@ export default async function mapView(view, { state }) {
     try {
       let rows, valueKey = "value", kind, label;
       if (p.source === "acs") {
-        const d = await api("/api/map", { metric: p.metric, level: p.scope, state: state.state });
+        const d = await api("/api/map", { metric: p.metric, level: p.scope, state: inStates });
         rows = d.rows; kind = d.meta.kind; label = d.meta.label;
       } else if (p.source === "biz") {
-        const d = await api("/api/business/map", { naics: state.naics, level: p.scope, state: state.state });
+        const d = await api("/api/business/map", { naics: state.naics, level: p.scope, state: inStates });
         rows = d.rows; valueKey = "estab_per_10k"; kind = "num"; label = "Establishments per 10k";
       } else {
-        const d = await api("/api/bea/map", { state: state.state });
+        const d = await api("/api/bea/map", { state: inStates });
         rows = d.rows; kind = "money"; label = "Per capita personal income";
       }
       const postal = Object.fromEntries(state.states.map((s) => [s.fips, s.postal]));
       rows = rows.map((r) => ({ ...r, postal: postal[r.fips] }));
       mapEl.replaceChildren();
-      const geojson = p.scope === "county" ? await counties() : null;
+      const geojson = p.scope === "county" ? await countyShapes() : null;
       await choropleth(mapEl, rows, { level: p.scope, valueKey, kind, label, geojson });
 
       const ranked = [...rows].filter((r) => r[valueKey] != null).sort((a, b) => b[valueKey] - a[valueKey])

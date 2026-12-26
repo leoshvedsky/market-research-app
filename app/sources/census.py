@@ -286,6 +286,10 @@ async def industry_by_geography(naics: str, level: str, state: str | None) -> li
     return out
 
 
+# NAICS 2022 renumbered these stores. The 2022 classes also take in online sellers of the same goods.
+NAICS_2017_TO_2022 = {"448": "458", "4483": "4583", "44832": "45832", "448320": "458320"}
+
+
 async def nonemployers(area: Area, naics: str) -> dict[str, Any] | None:
     """Nonemployer firms (no payroll). Published for US, state and county only."""
     if area.level == "zip":
@@ -293,7 +297,7 @@ async def nonemployers(area: Area, naics: str) -> dict[str, Any] | None:
     # NES uses NAICS 2022; most codes are unchanged from 2017 at the 2-4 digit level.
     try:
         rows = await census(f"{settings.nes_year}/nonemp", ["NAME", "NESTAB", "NRCPTOT"],
-                            area.census_params(), {"NAICS2022": naics})
+                            area.census_params(), {"NAICS2022": NAICS_2017_TO_2022.get(naics, naics)})
     except UpstreamError as exc:
         if exc.status == 401:
             raise

@@ -20,6 +20,7 @@ It runs in any web browser and as a desktop window, on macOS, Windows and Linux.
 | Who lives here? Age, income, education, housing, ethnicity, commuting | **Overview** |
 | How does this county compare with its state and the US? | **Overview**, every tile and chart |
 | How many people or households fit my target customer? What is the spend pool? | **Customers** |
+| How big is my addressable market in each county or state for a given customer profile, and what kinds of neighborhood do those households live in? | **Profiles** |
 | What do US households spend, by category, and which incomes spend it? | **Spending** |
 | How many competitors are already here? How big are they? Is the market saturated? | **Competition** |
 | Which counties or states have the most of my customers, or the fewest competitors per resident? | **Map & rankings** |
@@ -36,13 +37,16 @@ of scope for this version.
 - **Geographies:** United States, any state, any county, any ZIP code (ZCTA).
 - **Benchmarks everywhere:** a county is shown next to its state and the nation; a ZIP next to the nation.
 - **Customer sizing:** pick age bands and income bands, enter spend per household, and get target residents, target households, a spend pool and households per competitor.
+- **Addressable market by customer profile:** a free, PRIZM-style view. Pick a profile (householder age and income) and see addressable households, share of the state or US market, concentration and households per competitor for every county or state, the neighborhood groups they live in, and which premium or everyday goods such households buy more of nationally.
 - **Household spending:** published US and regional averages for 24 categories, who spends it by income range, and US retail sales by type of store.
 - **Sentiment and search interest:** national consumer sentiment, expected inflation and saving rate, plus a Google Trends shortcut for your area that charts the CSV you download.
-- **Type-of-business filter:** drill down from sector to subsector, industry group, industry and specific business type (all ~1,900 NAICS codes), or search by name. Shared by the Customers, Competition and Map tabs.
+- **Opens on direct-to-consumer luggage.** No statistics agency has that category, so each tab uses the closest match: luggage stores (NAICS 448320) for competitors, household luggage spending (BLS), consumer spending on luggage (BEA, through FRED), online sellers for retail sales, and luggage search terms. Everything else stays selectable. To change it, edit `DEFAULT_NAICS` in `web/js/industry.js`.
+- **Type-of-business filter:** drill down from sector to subsector, industry group, industry and specific business type (all ~1,900 NAICS codes), or search by name. Shared by the Customers, Profiles, Competition and Map tabs.
 - **Competition by industry:** a breakdown of every sub-category present in the area (click to drill in), with presets for common small businesses. Establishments, employees, average pay, establishments per 10,000 residents, size classes, plus businesses with no employees (Nonemployer Statistics).
-- **Maps and rankings:** 21 demographic metrics, competitor density or BEA per capita income, across all states or all counties in a state. Sortable tables.
+- **Maps and rankings:** 21 demographic metrics, competitor density or BEA per capita income, across all states or all counties in one or more states. Sortable tables.
 - **Trends:** BLS monthly unemployment and labor force; BEA personal income, per capita income, population and GDP; FRED series with presets plus any series ID you type.
-- **Compare:** save up to eight areas and see them side by side.
+- **Several markets at once:** press "Select several…" to tick any mix of states and counties (up to 30), or add them one by one with "+ Add market", ZIP codes included. Profiles and Customers add them up without counting overlaps twice; Map & rankings covers the counties of every selected state; Competition lists them with a total; Overview, Spending and Trends show the one you click. The selection is kept in the page address, so it can be bookmarked.
+- **Compare:** every selected market side by side.
 - **CSV export** on every table, **light and dark themes**, shareable URLs (the area and tab live in the address bar).
 - **Fast and quota-friendly:** every agency response is cached on disk for 30 days (configurable).
 - **Keys stay private:** keys live in a git-ignored `.env` file and are used only by the local server.
@@ -84,7 +88,7 @@ With `make`: `make install`, then `make run` or `make desktop-install && make de
 
 | Agency | Needed for | Required? | Sign up |
 |---|---|---|---|
-| Census Bureau | Overview, Customers, Competition, Map, Compare | **Yes** | api.census.gov/data/key_signup.html |
+| Census Bureau | Overview, Customers, Profiles, Competition, Map, Compare | **Yes** | api.census.gov/data/key_signup.html |
 | BLS | Unemployment trends | No, a key raises the daily limit | data.bls.gov/registrationEngine |
 | FRED | FRED series and sentiment on Trends, retail sales on Spending | Yes, for those panels | fred.stlouisfed.org/docs/api/api_key.html |
 | BEA | Income and GDP history, BEA map | Yes, for those panels | apps.bea.gov/API/signup |
@@ -127,6 +131,7 @@ app/
     bea.py           Regional income and GDP
     fred.py          FRED series, presets and retail sales
     spending.py      BLS household spending by category and income
+    profiles.py      customer profile overlay and neighborhood groups
   data/cex.json      BLS Consumer Expenditure snapshot (rebuild: scripts/update_cex.py)
 web/
   index.html, styles.css, app.js
@@ -143,8 +148,26 @@ tests/               offline tests with mocked APIs
 - **County Business Patterns** counts only establishments with paid employees and
   suppresses some small counts. Nonemployer Statistics fills in sole proprietors at the
   county and state level.
+- **Luggage stand-ins.** NAICS 448320 counts stores with staff, not online-only brands, and about 74
+  counties have a published count. NAICS 454110 counts all online sellers with no product split.
+  BLS luggage spending comes from few households a year, so the app shows a 3-year average;
+  read differences between income ranges as rough. BEA luggage spending covers every seller but
+  includes "similar personal items", and at $51B (2025) it is far above the roughly $4B the BLS
+  survey implies for luggage alone.
+- **Customer profiles** count households from ACS table B19037, which publishes age of householder
+  and income together. An addressable household fits the profile; it is not a forecast of buyers.
+  The ACS $60,000-74,999 range straddles a BLS boundary and is split two thirds / one third.
+  The goods chart uses national spending by income, not county spending. "Premium" goods are categories
+  that grow faster than total spending across income ranges (elasticity above 1.1); "everyday"
+  goods grow slower (below 0.9). This cannot show brand choice, or premium versus budget
+  versions of the same product.
+- **Neighborhood groups** come from the US Geodemographic Classification, built on 2016-2020 ACS
+  data. Its repository states no license for the data file, so this repo does not include it; the
+  app downloads it from the authors on first use. Ask the authors before redistributing it or
+  using it commercially. About 1% of current block groups have no match and show as
+  "Not classified".
 - **Household spending is national and regional.** BLS publishes no county or ZIP figures, and
-  the app does not estimate them. Use Customers to size the market inside an area.
+  the app does not estimate them. Use Profiles to size the market inside an area.
 - **Consumer Expenditure data is bundled** and comes out once a year. After a release run
   `python scripts/update_cex.py`.
 - **Consumer sentiment and retail sales are national.** There is no free county version.
@@ -212,6 +235,11 @@ series carry the terms of their original sources.
 - U.S. Bureau of Economic Analysis. "BEA Data API." https://apps.bea.gov/api/
 - U.S. Bureau of Labor Statistics. "Consumer Expenditure Surveys." https://www.bls.gov/cex/
 - U.S. Bureau of Labor Statistics. "Consumer Expenditures 2025" (news release, October 29, 2026). https://www.bls.gov/news.release/archives/cesan_10292026.htm
+- Singleton, A. et al. US Geodemographic Classification: paper in *EPJ Data Science* (2024), https://epjdatascience.springeropen.com/articles/10.1140/epjds/s13688-024-00466-1; data, https://github.com/alexsingleton/US_Geodemographic
+- U.S. Census Bureau. "B19037: Age of Householder by Household Income." https://api.census.gov/data/2024/acs/acs5/groups/B19037.html
+- U.S. Bureau of Economic Analysis. "Personal consumption expenditures: Luggage and similar personal items" (DLUGRC1A027NBEA). https://fred.stlouisfed.org/series/DLUGRC1A027NBEA
+- U.S. Census Bureau. "Retail Sales: Electronic Shopping and Mail-Order Houses" (MRTSSM4541USS). https://fred.stlouisfed.org/series/MRTSSM4541USS
+- U.S. Bureau of Labor Statistics. "CE UCC to CPI ELI Concordance" (item 430130, luggage). https://www.bls.gov/cpi/additional-resources/ce-cpi-concordance.htm
 - University of Michigan. "Surveys of Consumers." https://www.sca.isr.umich.edu/
 - Federal Reserve Bank of St. Louis. "Advance Monthly Sales for Retail and Food Services" (release 9). https://alfred.stlouisfed.org/release?rid=9
 - Google. "Export, embed, and cite Trends data." https://support.google.com/trends/answer/4365538

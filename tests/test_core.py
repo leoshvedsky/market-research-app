@@ -1,5 +1,7 @@
 """Unit tests that run offline. Upstream APIs are mocked with respx using
 response shapes copied from the agencies' documented formats."""
+import asyncio
+
 import httpx
 import pytest
 import respx
@@ -149,7 +151,8 @@ def test_cex_snapshot_is_complete_and_adds_up():
     main = [c["code"] for c in spending.CATEGORIES if c["part_of"] == "TOTALEXP"]
     for c in spending.CATEGORIES:
         assert set(snap["values"][c["code"]]) == columns
-        assert all(v is not None for v in snap["values"][c["code"]].values())
+        missing = {k for k, v in snap["values"][c["code"]].items() if v is None}
+        assert missing <= ({"lt15"} if c.get("avg_years") else set())  # BLS suppressed luggage under $15k
     for col in columns:  # top-level categories must cover total spending without overlap
         assert abs(sum(snap["values"][c][col] for c in main) - snap["values"]["TOTALEXP"][col]) <= 5
     # Published 2025 figures: BLS news release "Consumer Expenditures 2025", table A.
@@ -190,3 +193,20 @@ def test_year_over_year_matches_months_not_rows():
 
 def test_retail_without_key_is_401():
     assert client.get("/api/spending/retail").status_code == 401
+
+
+def test_app_opens_on_luggage_and_the_codes_exist():
+    js = client.get("/js/industry.js").text
+    assert 'DEFAULT_NAICS = "448320"' in js and census.NAICS_2017_TO_2022["448320"] == "458320"
+    codes = [c["code"] for c in spending.CATEGORIES]
+    assert f'"spendGood", "{codes[codes.index("430130")]}"' in client.get("/js/views/spending.js").text
+    assert next(iter(fred.RETAIL)) == "MRTSSM4541USS"
+
+
+@respx.mock
+def test_nonemployers_use_the_2022_luggage_code():
+    cache.clear()
+    route = respx.get(url__startswith="https://api.census.gov/data/").mock(return_value=httpx.Response(
+        200, json=[["NAME", "NESTAB", "NRCPTOT", "NAICS2022", "state"], ["California", "12", "340", "458320", "06"]]))
+    got = asyncio.run(census.nonemployers(Area("state", "06"), "448320"))
+    assert route.calls.last.request.url.params["NAICS2022"] == "458320" and got["estab"] == 12

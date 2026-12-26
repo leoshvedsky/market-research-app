@@ -64,11 +64,15 @@ def main() -> None:
     with ThreadPoolExecutor(max_workers=3) as pool:
         for part in pool.map(fetch, [wanted[i:i + BATCH] for i in range(0, len(wanted), BATCH)]):
             got.update(part)
+    averaged = {c["code"]: c["avg_years"] for c in CATEGORIES if c.get("avg_years")}
     year = max(y for vals in got.values() for y in vals)
     values: dict[str, dict[str, float | None]] = {}
     history: dict[str, dict[str, float]] = {}
     for sid, (code, name) in ids.items():
-        values.setdefault(code, {})[name] = got.get(sid, {}).get(year)
+        found = got.get(sid, {})
+        years = [str(int(year) - i) for i in range(averaged.get(code, 1))]
+        recent = [found[y] for y in years if y in found]
+        values.setdefault(code, {})[name] = round(sum(recent) / len(recent), 1) if len(recent) == len(years) else None
         if name == "all":
             history[code] = dict(sorted(got.get(sid, {}).items()))
     missing = [f"{c}/{n}" for c, cols in values.items() for n, v in cols.items() if v is None]
