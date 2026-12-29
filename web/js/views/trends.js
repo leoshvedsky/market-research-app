@@ -42,7 +42,7 @@ async function spend(box) {
     h("option", { value: "" }, "Dollars as spent"),
     h("option", { value: "real_", selected: store.get("trendBasis", "") === "real_" }, `After inflation (${d.end} dollars)`));
   const cagrOut = h("div", { class: "stat-big" }), note = h("p", { class: "muted small" });
-  const lineEl = h("div", { class: "chart" }), yearEl = h("div", { class: "chart short" }), rankEl = h("div", { class: "chart tall" });
+  const lineEl = h("div", { class: "chart" }), yearEl = h("div", { class: "chart short" }), rankEl = h("div", { class: "chart", style: "height:640px" });
   const rankSub = h("span", { class: "muted small" });
 
   const draw = () => {
