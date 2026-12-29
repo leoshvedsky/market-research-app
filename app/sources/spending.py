@@ -124,7 +124,7 @@ def trend(years: int = TREND_YEARS) -> dict[str, Any]:
             value = sum(history[s] for s in span) / n
             real = sum(history[s] * cpi[str(end)] / cpi[s] for s in span) / n
             before = points[-1] if points and points[-1]["year"] == y - 1 else None
-            points.append({"year": y, "value": round(value, 1), "real": round(real, 1),
+            points.append({"year": y, "value": round(value, 4), "real": round(real, 4),
                            "change_pct": 100 * (value / before["value"] - 1) if before else None,
                            "real_change_pct": 100 * (real / before["real"] - 1) if before else None})
         row = {**c, "points": points}

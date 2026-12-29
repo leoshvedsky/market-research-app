@@ -174,7 +174,8 @@ tests/               offline tests with mocked APIs
 - **Consumer Expenditure data is bundled** and comes out once a year. After a release run
   `python scripts/update_cex.py` (add `--history` to refresh only the yearly figures behind the
   20-year graph). CAGR uses only the first and last year. "After inflation" uses the all-items CPI-U,
-  not a price index for each category.
+  not a price index for each category. BLS has no luggage or pet figures before 2010, so those two
+  cover 13 and 15 years. Luggage is a small, noisy line; read its growth as rough.
 - **Consumer sentiment and retail sales are national.** There is no free county version.
 - **Google Trends** has no open API (the official one is a limited alpha) and refuses embedded
   charts to browsers without its cookies. The app opens the search on Google Trends for the

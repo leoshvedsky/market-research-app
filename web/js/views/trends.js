@@ -53,6 +53,7 @@ async function spend(box) {
     note.textContent = `Compound annual growth rate (CAGR), ${r.from_year} to ${r.to_year}${pre ? ", after inflation" : ""}. `
       + `Average household spending went from ${fmt(first[key], "money")} to ${fmt(last[key], "money")}, ${signed(r[`${pre}growth_pct`])} in total. `
       + (pre ? `In dollars as spent, the CAGR is ${signed(r.cagr_pct)}.` : `After inflation, the CAGR is ${signed(r.real_cagr_pct)}.`)
+      + (r.from_year > d.start ? ` BLS has no earlier figures for this category, so it covers ${r.to_year - r.from_year} years, not ${d.years}.` : "")
       + (r.avg_years ? ` Each point averages ${r.avg_years} years, because few households buy in any one year.` : "");
     lineChart(lineEl, [
       { name: "Dollars as spent", color: US, points: r.points.map((p) => ({ date: `${p.year}-01-01`, value: p.value })) },
@@ -63,20 +64,20 @@ async function spend(box) {
       [{ name: "Change from the year before", color: US, values: yearly.map((p) => p[pre ? "real_change_pct" : "change_pct"]) }]);
     const ranked = d.rows.filter((x) => !x.food && x[`${pre}cagr_pct`] != null).sort((a, b) => b[`${pre}cagr_pct`] - a[`${pre}cagr_pct`]);
     rankSub.textContent = `CAGR, ${d.start} to ${d.end}${pre ? ", after inflation" : ", dollars as spent"}`;
-    groupedBars(rankEl, ranked.map((x) => x.label), [{ name: "CAGR", color: US, values: ranked.map((x) => x[`${pre}cagr_pct`]) }], { horizontal: true });
+    groupedBars(rankEl, ranked.map((x) => x.from_year > d.start ? `${x.label}, from ${x.from_year}` : x.label), [{ name: "CAGR", color: US, values: ranked.map((x) => x[`${pre}cagr_pct`]) }], { horizontal: true });
   };
 
   const rows = d.rows.map((r) => ({ ...r, name: r.part_of && r.part_of !== "TOTALEXP" ? `– ${r.label}` : r.label,
-    first: r.points[0]?.value, last: r.points.at(-1)?.value }));
+    span: `${r.from_year} to ${r.to_year}`, first: r.points[0]?.value, last: r.points.at(-1)?.value }));
   const cols = [
-    { key: "name", label: "Category" }, { key: "first", label: String(d.start), kind: "money" }, { key: "last", label: String(d.end), kind: "money" },
+    { key: "name", label: "Category" }, { key: "span", label: "Years" }, { key: "first", label: "First year", kind: "money" }, { key: "last", label: "Last year", kind: "money" },
     { key: "growth_pct", label: "Total change", kind: "pct" }, { key: "cagr_pct", label: "CAGR", kind: "pct" },
     { key: "real_growth_pct", label: "Total change after inflation", kind: "pct" }, { key: "real_cagr_pct", label: "CAGR after inflation", kind: "pct" },
   ];
   const years = Array.from({ length: d.end - d.start + 1 }, (_, i) => d.start + i);
-  const csvRows = d.rows.map((r) => ({ ...r, ...Object.fromEntries(r.points.map((p) => [`y${p.year}`, p.value])) }));
+  const csvRows = rows.map((r) => ({ ...r, ...Object.fromEntries(r.points.map((p) => [`y${p.year}`, p.value])) }));
   const save = () => downloadCSV(`us-household-spending-${d.start}-${d.end}.csv`, csvRows,
-    [{ key: "label", label: "Category" }, ...years.map((y) => ({ key: `y${y}`, label: String(y) })), ...cols.slice(3)]);
+    [{ key: "label", label: "Category" }, { key: "span", label: "Years compared" }, ...years.map((y) => ({ key: `y${y}`, label: String(y) })), ...cols.slice(4)]);
 
   box.replaceChildren(head,
     h("p", { class: "muted small" }, "US averages per household, not figures for the selected area. BLS does not publish spending for states or counties."),
