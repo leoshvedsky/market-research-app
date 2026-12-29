@@ -30,6 +30,8 @@ BRACKETS: list[dict[str, Any]] = [
     {"key": "200_up", "label": "$200k+", "cex": "LB0223", "acs": {"017": 1}},
 ]
 
+TREND_YEARS = 20
+
 REGIONS = {"Northeast": "LB1102", "Midwest": "LB1103", "South": "LB1104", "West": "LB1105"}
 
 _REGION_STATES = {
@@ -93,3 +95,45 @@ def spending(area: Area) -> dict[str, Any]:
             "by_bracket": [values.get(b["key"]) for b in BRACKETS],
         })
     return {"year": snap["year"], "region": region, "brackets": [b["label"] for b in BRACKETS], "rows": rows}
+
+
+def cagr(first: float, last: float, years: int) -> float | None:
+    """Compound annual growth rate in percent: the steady yearly rate that turns `first` into `last`."""
+    if years <= 0 or first <= 0 or last <= 0:
+        return None
+    return 100 * ((last / first) ** (1 / years) - 1)
+
+
+def trend(years: int = TREND_YEARS) -> dict[str, Any]:
+    """US average per household by category for each year, with total growth and CAGR.
+
+    `value` is dollars as spent; `real` is the same amount in the latest year's dollars (CPI-U).
+    Categories with `avg_years` use that many years' average at every point.
+    """
+    snap = snapshot()
+    end, cpi = snap["year"], snap["cpi"]
+    start = end - years
+    rows = []
+    for c in CATEGORIES:
+        history, n = snap["history"][c["code"]], c.get("avg_years", 1)
+        points: list[dict[str, Any]] = []
+        for y in range(start, end + 1):
+            span = [str(y - i) for i in range(n)]
+            if any(s not in history for s in span):
+                continue
+            value = sum(history[s] for s in span) / n
+            real = sum(history[s] * cpi[str(end)] / cpi[s] for s in span) / n
+            before = points[-1] if points and points[-1]["year"] == y - 1 else None
+            points.append({"year": y, "value": round(value, 1), "real": round(real, 1),
+                           "change_pct": 100 * (value / before["value"] - 1) if before else None,
+                           "real_change_pct": 100 * (real / before["real"] - 1) if before else None})
+        row = {**c, "points": points}
+        if len(points) > 1:
+            a, b = points[0], points[-1]
+            gap = b["year"] - a["year"]
+            row.update({"from_year": a["year"], "to_year": b["year"],
+                        "growth_pct": 100 * (b["value"] / a["value"] - 1), "cagr_pct": cagr(a["value"], b["value"], gap),
+                        "real_growth_pct": 100 * (b["real"] / a["real"] - 1),
+                        "real_cagr_pct": cagr(a["real"], b["real"], gap)})
+        rows.append(row)
+    return {"start": start, "end": end, "years": years, "rows": rows}
