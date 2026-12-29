@@ -86,7 +86,7 @@ async function syncPicker() {
 let barTurn = 0;
 async function renderMarketBar() {
   const mine = ++barTurn;
-  const bar = $("market-bar"), many = state.markets.length > 1;
+  const bar = $("market-bar"), many = state.markets.length > 1 && state.tab !== "profiles"; // Profiles lists the selection in its own picker
   bar.classList.toggle("hidden", !many);
   if (!many) { bar.replaceChildren(); return; }
   const labels = await Promise.all(state.markets.map((k) => marketLabel(k, state.states)));
@@ -136,15 +136,28 @@ function renderKeyNotice() {
     : "");
 }
 
-export async function render() {
-  writeHash();
-  document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === state.tab)));
-  renderMarketBar();
+function renderHeading() {
   const many = state.markets.length > 1;
   $("area-name").textContent = many && COMBINES.has(state.tab) ? `${state.markets.length} markets` : areaLabel();
   $("area-sub").textContent = many ? (COMBINES.has(state.tab) ? "Selected markets together" : "This tab shows one market at a time. Click another above to switch.") :
     state.level === "zip" ? "ZIP Code Tabulation Area" :
     state.level === "county" ? "County" : state.level === "state" ? "State" : "Nation";
+}
+
+/** Change the selection without redrawing the tab: for a tab that updates itself, such as the picker on Profiles. */
+async function selectMarkets(keys) {
+  setMarkets(keys, focus());
+  writeHash();
+  renderMarketBar();
+  await syncPicker(); // the heading needs the county names of the state in focus
+  renderHeading();
+}
+
+export async function render() {
+  writeHash();
+  document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === state.tab)));
+  renderMarketBar();
+  renderHeading();
   const bar = $("industry-bar");
   bar.classList.toggle("hidden", !USES_INDUSTRY.has(state.tab));
   if (USES_INDUSTRY.has(state.tab)) {
@@ -153,7 +166,7 @@ export async function render() {
   const view = $("view");
   view.replaceChildren();
   try {
-    await VIEWS[state.tab](view, { state, params: areaParams(), label: areaLabel(), markets: state.markets, rerender: render });
+    await VIEWS[state.tab](view, { state, params: areaParams(), label: areaLabel(), markets: state.markets, selectMarkets, rerender: render });
   } catch (e) {
     view.replaceChildren(errorBox(e));
   }

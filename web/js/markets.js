@@ -2,7 +2,7 @@
 // "us", "06" (state), "06037" (county) or "z90210" (ZIP).
 import { api, h } from "./util.js";
 
-export const MAX_MARKETS = 30;
+export const MAX_MARKETS = 50;
 
 export const isState = (k) => /^\d{2}$/.test(k);
 export const isCounty = (k) => /^\d{5}$/.test(k);
