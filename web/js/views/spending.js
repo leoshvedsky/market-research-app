@@ -3,20 +3,22 @@
 import { priceLine } from "../prices.js";
 import { api, card, defineLink, downloadCSV, fmt, h, loading, store, table } from "../util.js";
 import { groupedBars, lineChart } from "../charts.js";
+import { overlay } from "../markets.js";
 
 const REGION = 1, US = 2; // series colors: regional benchmark, US benchmark
 
-export default async function spending(view, { params, state }) {
+export default async function spending(view, { params, state, profile }) {
   const luggage = h("div", {}), homes = h("div", {}), retail = h("div", { style: "margin-top:16px" });
   view.append(luggage, homes, retail);
-  await Promise.all([luggageMarket(luggage, state.status?.keys || {}), householdSpending(homes, params), retailSales(retail, state.status?.keys || {})]);
+  await Promise.all([luggageMarket(luggage, state.status?.keys || {}), householdSpending(homes, params, profile), retailSales(retail, state.status?.keys || {})]);
 }
 
-async function householdSpending(box, params) {
+async function householdSpending(box, params, profile) {
   box.append(loading("Loading household spending…"));
-  let d;
+  let d, goods;
   try {
-    d = await api("/api/spending", params);
+    // `goods` compares the income ranges in the filters with the US average. It needs the Census key, so the tab works without it.
+    [d, goods] = await Promise.all([api("/api/spending", params), overlay(profile, { level: "us" }).then((o) => o.goods, () => null)]);
   } catch (e) {
     box.replaceChildren(h("div", { class: "notice" }, e.message));
     return;
@@ -30,11 +32,13 @@ async function householdSpending(box, params) {
   const cols = [
     { key: "name", label: "Category" }, { key: "us", label: "US average", kind: "money" },
     ...(d.region ? [{ key: "region", label: `${d.region} average`, kind: "money" }] : []),
+    ...(goods ? [{ key: "yours", label: "Your income ranges", kind: "money" }] : []),
     { key: "top_income", label: "Households at $200k+", kind: "money" },
     { key: "top_ratio", label: "$200k+ vs average (times)", kind: "num" },
     { key: "us_change_pct", label: `US change from ${d.year - 1}`, kind: "pct" },
     { key: "price_change_pct", label: `Its prices, change from ${d.year - 1}`, kind: "pct" },
   ];
+  d.rows.forEach((r) => { r.yours = goods?.[r.code] == null || r.us == null ? null : goods[r.code] * r.us; });
   const rows = d.rows.map((r) => ({ ...r, name: r.part_of && r.part_of !== "TOTALEXP" ? `– ${r.label}` : r.label }));
 
   box.replaceChildren(
@@ -49,7 +53,7 @@ async function householdSpending(box, params) {
           [{ key: "label", label: "Category" }, ...cols.slice(1)]) }, "Download CSV")),
       h("p", { class: "muted small" }, `Prices come from the closest national CPI index for each category; prices overall rose ${fmt(d.overall_price_change_pct, "pct")}. Some indexes fit loosely: pick a category above, or see Trends, for which one is used.`),
       table(rows, cols),
-      h("p", { class: "muted small" }, "Lines starting with a dash are part of a broader line above them, so do not add them twice.")));
+      h("p", { class: "muted small" }, "Lines starting with a dash are part of a broader line above them, so do not add them twice.", goods ? " “Your income ranges” averages the BLS figures for the incomes in your filters, weighted by how many matching US households are in each range. It is national, and it does not show how spending differs by age." : "")));
 
   groupedBars(barsEl, main.map((r) => r.label), [
     { name: "United States", values: main.map((r) => r.us), color: US },
@@ -59,7 +63,7 @@ async function householdSpending(box, params) {
   const drawIncome = () => {
     const r = d.rows.find((x) => x.code === pick.value);
     store.set("spendGood", r.code);
-    pickOut.replaceChildren(`Households earning $200k or more spend ${fmt(r.top_ratio)} times the US average of ${fmt(r.us, "money")}. `, defineLink(`bls:${r.code}`));
+    pickOut.replaceChildren(`Households earning $200k or more spend ${fmt(r.top_ratio)} times the US average of ${fmt(r.us, "money")}. `, r.yours == null ? "" : `The income ranges in your filters average ${fmt(r.yours, "money")}. `, defineLink(`bls:${r.code}`));
     groupedBars(incEl, d.brackets, [{ name: r.label, values: r.by_bracket, color: US }], { kind: "money" });
     priceOut.replaceChildren(`Its prices changed ${fmt(r.price_change_pct, "pct")} from ${d.year - 1}, against ${fmt(d.overall_price_change_pct, "pct")} overall. `, ...priceLine(r.price).filter(Boolean));
   };

@@ -19,7 +19,7 @@ It runs in any web browser and as a desktop window, on macOS, Windows and Linux.
 |---|---|
 | Who lives here? Age, income, education, housing, ethnicity, commuting | **Overview** |
 | How does this county compare with its state and the US? | **Overview**, every tile and chart |
-| How many people or households fit my target customer? What is the spend pool? | **Customers** |
+| How many households fit my target customer? What is the spend pool? | **Customers** |
 | How big is my addressable market in each county or state for a given customer profile, and what kinds of neighborhood do those households live in? | **Profiles** |
 | What do US households spend, by category, and which incomes spend it? | **Spending** |
 | How many competitors are already here? How big are they? Is the market saturated? | **Competition** |
@@ -38,7 +38,8 @@ of scope for this version.
 
 - **Geographies:** United States, any state, any county, any ZIP code (ZCTA).
 - **Benchmarks everywhere:** a county is shown next to its state and the nation; a ZIP next to the nation.
-- **Customer sizing:** pick age bands and income bands, enter spend per household, and get target residents, target households, a spend pool and households per competitor.
+- **One set of filters for the whole app:** the bar under the tabs holds the customer (householder age and income) and the places. It opens in full on Profiles, and “Change filters” opens it on any other tab. Each tab says which of its figures follow the filters, because some sources are national only or are not split by age and income.
+- **Customer sizing:** enter spend per household and get matching households, a spend pool and matching households per competitor for the filters in use.
 - **Addressable market by customer profile:** a free, PRIZM-style view. Pick a profile (householder age and income) and see addressable households, share of the state or US market, concentration and households per competitor for every county or state, the neighborhood groups they live in, and which premium or everyday goods such households buy more of nationally.
 - **Household spending:** published US and regional averages for 24 categories, who spends it by income range, and US retail sales by type of store.
 - **Sentiment and search interest:** national consumer sentiment, expected inflation and saving rate, plus a Google Trends shortcut for your area that charts the CSV you download.
@@ -48,8 +49,8 @@ of scope for this version.
 - **Maps and rankings:** 21 demographic metrics, competitor density or BEA per capita income, across all states or all counties in one or more states. Sortable tables.
 - **Spending over time (Trends):** 20 years of US household spending in each BLS category, with yearly change, total growth and compound annual growth rate (CAGR): as spent, after overall inflation, and after the category's own price change. National averages only.
 - **Trends:** BLS monthly unemployment and labor force; BEA personal income, per capita income, population and GDP; FRED series with presets plus any series ID you type.
-- **Choose places by fit:** on Profiles, tick states and then counties inside each one. Both lists show the share and number of households that match your age and income filters, and re-rank when the filters change.
-- **Several markets at once:** press "Select several…" to tick any mix of states and counties (up to 50), or add them one by one with "+ Add market", ZIP codes included. Profiles and Customers add them up without counting overlaps twice; Map & rankings covers the counties of every selected state; Competition lists them with a total; Overview, Spending and Trends show the one you click. The selection is kept in the page address, so it can be bookmarked.
+- **Choose places by fit:** in the filters, tick states and then counties inside each one. Both lists show the share and number of households that match your ages and incomes, and re-rank when those change. ZIP codes can be added too. Nothing ticked means the whole United States.
+- **Several places at once:** up to 50. Profiles and Customers add them up without counting overlaps twice; Map & rankings covers the counties of every selected state and marks your places; Competition lists them with a total; Overview, Spending and Trends show the one highlighted in the bar. The filters are kept in the page address, so a view can be bookmarked.
 - **Compare:** every selected market side by side.
 - **Glossary:** official definitions of every category in the app: BLS spending lines and job terms, the CPI price index behind each spending line, Census measures, all 2,196 NAICS 2017 industries, and FRED's own notes for each series. Search it, or press "Definition" next to a category on the other tabs.
 - **CSV export** on every table, **light and dark themes**, shareable URLs (the area and tab live in the address bar).

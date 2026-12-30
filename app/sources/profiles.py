@@ -131,6 +131,7 @@ def profile_lines(ages: list[str], incomes: list[str]) -> dict[str, dict[int, fl
     return out
 
 
+ZCTA = "zip code tabulation area"
 ALL_LINES = [n for _, _, first in AGES for n in range(first + 1, first + 17)]
 
 
@@ -140,7 +141,7 @@ async def _b19037(geo: dict[str, str], moe: bool = False) -> list[dict[str, str]
     merged: dict[tuple[str, ...], dict[str, str]] = {}
     for i in range(0, len(names), 45):
         for row in await census(f"{settings.acs_year}/acs/acs5", ["NAME", *names[i:i + 45]], geo):
-            gid = tuple(row.get(k, "") for k in ("us", "state", "county", "tract", "block group"))
+            gid = tuple(row.get(k, "") for k in ("us", ZCTA, "state", "county", "tract", "block group"))
             merged.setdefault(gid, {}).update(row)
     return list(merged.values())
 
@@ -188,9 +189,15 @@ def goods_multiples(us_counts: dict[str, float]) -> dict[str, float | None]:
     return out
 
 
-async def overlay(states: list[str] | None, ages: list[str], incomes: list[str]) -> dict[str, Any]:
-    """Addressable households in every county of `states`, or in every state when None, with the US benchmark."""
-    geos = [{"for": "state:*"}] if states is None else [{"for": "county:*", "in": f"state:{s}"} for s in states]
+def geo_key(row: dict[str, str]) -> str:
+    """The app's short key for a place: "us", "06" (state), "06037" (county) or "z90210" (ZIP)."""
+    if ZCTA in row:
+        return "z" + row[ZCTA]
+    return row["state"] + (row.get("county") or "") if "state" in row else "us"
+
+
+async def overlay(level: str, geos: list[dict[str, str]], ages: list[str], incomes: list[str]) -> dict[str, Any]:
+    """Addressable households in every place that `geos` asks the Census API for, with the US benchmark."""
     lines = profile_lines(ages, incomes)
     limit = asyncio.Semaphore(4)
 
@@ -211,7 +218,7 @@ async def overlay(states: list[str] | None, ages: list[str], incomes: list[str])
             continue
         matched, moe = sum(found.values()), margin(r, lines)
         rows.append({
-            "fips": r["state"] + (r.get("county") or ""), "name": r["NAME"], "households": total,
+            "fips": geo_key(r), "name": r["NAME"], "households": total,
             "matched": matched, "moe": moe, "share": 100 * matched / total,
             "index": 100 * (100 * matched / total) / us_share if us_share else None,
             # Census guidance: a coefficient of variation over 30% means low reliability.
@@ -220,7 +227,7 @@ async def overlay(states: list[str] | None, ages: list[str], incomes: list[str])
     market = sum(r["matched"] for r in rows)
     for r in rows:
         r["market_share"] = 100 * r["matched"] / market if market else None
-    return {"level": "state" if states is None else "county", "us_share": us_share, "market": market, "rows": rows,
+    return {"level": level, "us_share": us_share, "market": market, "rows": rows,
             "goods": goods_multiples(us_found)}
 
 

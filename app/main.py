@@ -281,12 +281,19 @@ def _profile_choice(ages: str, incomes: str) -> tuple[list[str], list[str]]:
 
 @app.get("/api/profiles/overlay")
 async def profiles_overlay(ages: str, incomes: str, level: str = "county",
-                           state: Optional[str] = None) -> dict[str, Any]:
-    """Addressable market: households matching a customer profile, by place."""
-    if level not in ("state", "county"):
-        raise ValueError("level must be state or county")
-    states = _states(state) if level == "county" else None
-    return await profiles.overlay(states, *_profile_choice(ages, incomes))
+                           state: Optional[str] = None,
+                           zip: Optional[str] = Query(None, alias="zip")) -> dict[str, Any]:
+    """Addressable market: households matching a customer profile.
+
+    Every state, every county of the given states, one ZIP code, or the nation.
+    """
+    if level == "state":
+        geos = [{"for": "state:*"}]
+    elif level == "county":
+        geos = [{"for": "county:*", "in": f"state:{s}"} for s in _states(state)]
+    else:
+        geos = [area_from(level, None, None, zip).census_params()]
+    return await profiles.overlay(level, geos, *_profile_choice(ages, incomes))
 
 
 @app.get("/api/profiles/neighborhoods")

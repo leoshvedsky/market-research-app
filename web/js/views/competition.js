@@ -3,10 +3,10 @@
 import { api, card, downloadCSV, fmt, h, loading, table } from "../util.js";
 import { groupedBars, legend, plot, seriesColor } from "../charts.js";
 import { ancestry, naicsLabel } from "../industry.js";
-import { eachMarket, marketParams, withoutOverlaps } from "../markets.js";
+import { eachMarket, keyOf, marketParams, matchMarkets, withoutOverlaps } from "../markets.js";
 import { shortName } from "./overview.js";
 
-export default async function competition(view, { params, state, markets, rerender }) {
+export default async function competition(view, { params, state, markets, profile, rerender }) {
   const drill = (code) => { state.naics = code; rerender(); };
 
   // Breadcrumb: All sectors > Accommodation and Food Services > Food Services ... (each clickable)
@@ -21,12 +21,12 @@ export default async function competition(view, { params, state, markets, rerend
   if (markets.length > 1) {
     const box = h("div", {}, loading("Loading the selected markets…"));
     view.append(box);
-    marketTable(box, markets, state);
+    marketTable(box, markets, state, profile);
   }
 
   const body = h("div", {}, loading("Loading County Business Patterns…"));
   view.append(body);
-  const biz = await api("/api/business", { ...params, naics: state.naics });
+  const [biz, [match]] = await Promise.all([api("/api/business", { ...params, naics: state.naics }), matchMarkets([keyOf(params)], state.states, profile)]);
   body.replaceChildren();
   const [main] = biz.comparison;
   if (!main || !main.estab) {
@@ -40,10 +40,11 @@ export default async function competition(view, { params, state, markets, rerend
     ["Average annual pay per employee", main?.avg_pay, "money"],
     ["Establishments per 10,000 residents", main?.estab_per_10k, "num"],
     ["Residents per establishment", main?.residents_per_estab, "count"],
+    ["Matching households per establishment", main?.estab && match.data ? match.data.matched / main.estab : null, "count"],
     ["Nonemployer businesses (no staff)", biz.nonemployers?.estab, "count"],
     ["Nonemployer receipts", biz.nonemployers?.receipts_k != null ? biz.nonemployers.receipts_k * 1000 : null, "money_compact"],
   ];
-  body.append(h("div", { class: "kpis" }, tiles.map(([l, v, k]) => h("div", { class: "kpi" },
+  body.append(h("div", { class: "kpis" }, tiles.map(([l, v, k]) => h("div", { class: l.startsWith("Matching") ? "kpi filtered" : "kpi" },
     h("div", { class: "label" }, l), h("div", { class: "value" }, fmt(v, k))))));
 
   // Sub-categories of the chosen type in this area
@@ -72,19 +73,25 @@ export default async function competition(view, { params, state, markets, rerend
 }
 
 /** Every selected market side by side, with a total that counts no place twice. */
-async function marketTable(box, markets, state) {
-  const got = await eachMarket(markets, state.states, (k) => api("/api/business", { ...marketParams(k), naics: state.naics }));
-  const rows = got.map((g) => ({ ...g.data?.comparison.find((c) => c.level === marketParams(g.key).level), key: g.key, name: g.label }));
+async function marketTable(box, markets, state, profile) {
+  const [got, match] = await Promise.all([eachMarket(markets, state.states, (k) => api("/api/business", { ...marketParams(k), naics: state.naics })),
+    matchMarkets(markets, state.states, profile)]);
+  const rows = got.map((g, i) => {
+    const b = g.data?.comparison.find((c) => c.level === marketParams(g.key).level), matched = match[i].data?.matched ?? null;
+    return { ...b, key: g.key, name: g.label, matched, per_match: b?.estab && matched != null ? matched / b.estab : null };
+  });
   const { keys, dropped } = withoutOverlaps(markets);
-  const counted = rows.filter((r) => keys.includes(r.key) && r.estab && r.population);
+  const counted = rows.filter((r) => keys.includes(r.key) && r.estab && r.population), complete = counted.every((r) => r.matched != null);
   const sum = (k) => counted.reduce((s, r) => s + r[k], 0);
-  if (counted.length > 1) rows.push({ name: `Total, ${counted.length} markets with a count`, estab: sum("estab"), population: sum("population"),
-    estab_per_10k: 1e4 * sum("estab") / sum("population"), residents_per_estab: sum("population") / sum("estab") });
-  const cols = [{ key: "name", label: "Market" }, { key: "estab", label: "Establishments", kind: "count" }, { key: "population", label: "Residents", kind: "count" },
-    { key: "estab_per_10k", label: "Per 10k residents", kind: "num" }, { key: "residents_per_estab", label: "Residents per estab.", kind: "count" }];
-  box.replaceChildren(h("div", { class: "card", style: "margin-bottom:16px" }, h("div", { class: "card-head" }, h("h3", {}, "Selected markets"),
+  if (counted.length > 1) rows.push({ name: `Total, ${counted.length} places with a count`, estab: sum("estab"), population: sum("population"),
+    estab_per_10k: 1e4 * sum("estab") / sum("population"), residents_per_estab: sum("population") / sum("estab"),
+    matched: complete ? sum("matched") : null, per_match: complete ? sum("matched") / sum("estab") : null });
+  const cols = [{ key: "name", label: "Place" }, { key: "estab", label: "Establishments", kind: "count" }, { key: "population", label: "Residents", kind: "count" },
+    { key: "estab_per_10k", label: "Per 10k residents", kind: "num" }, { key: "residents_per_estab", label: "Residents per estab.", kind: "count" },
+    { key: "matched", label: "Matching households", kind: "count" }, { key: "per_match", label: "Matching per estab.", kind: "count" }];
+  box.replaceChildren(h("div", { class: "card", style: "margin-bottom:16px" }, h("div", { class: "card-head" }, h("h3", {}, "Selected places"),
     h("button", { onclick: () => downloadCSV(`competition-${state.naics}-markets.csv`, rows, cols) }, "Download CSV")), table(rows, cols),
-    h("p", { class: "muted small" }, `${dropped} The rest of this tab shows the market highlighted at the top.`.trim())));
+    h("p", { class: "muted small" }, `${dropped} The rest of this tab shows the place highlighted in the filters.`.trim())));
 }
 
 async function subCategories(box, params, code, drill) {

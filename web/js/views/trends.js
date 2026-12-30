@@ -10,7 +10,7 @@ export default async function trends(view, { params, state }) {
   const spendBox = h("div", {}), moodBox = h("div", {}), searchBox = h("div", {});
   if (params.level === "zip") {
     view.append(h("div", { class: "notice" },
-      "Time series from BLS, BEA and FRED are published for counties, states and the nation, not ZIP codes. Switch the picker to the county that contains this ZIP. National spending, sentiment and search interest are below."));
+      "Time series from BLS, BEA and FRED are published for counties, states and the nation, not ZIP codes. To see them, add the county that contains this ZIP in the filters. National spending, sentiment and search interest are below."));
     view.append(spendBox, moodBox, searchBox);
     search(searchBox, params, state);
     await Promise.all([spend(spendBox), mood(moodBox, keys)]);

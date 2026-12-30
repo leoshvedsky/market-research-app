@@ -591,7 +591,7 @@
    "text": [
     "The age classification is based on the age of the person in complete years at the time of interview."
    ],
-   "note": "The age bands on Overview and Customers are shares of all people in the area."
+   "note": "The age bands on Overview are shares of all people in the area."
   },
   {
    "id": "median_age",
@@ -733,7 +733,7 @@
     "“Total income” is the sum of the amounts reported separately for wage or salary income; net self-employment income; interest, dividends, or net rental or royalty income or income from estates and trusts; Social Security or Railroad Retirement income; Supplemental Security Income (SSI); public assistance or welfare payments; retirement, survivor, or disability pensions; and all other income.",
     "Receipts from the following sources are not included as income: capital gains, money received from the sale of property (unless the recipient was engaged in the business of selling such property); the value of income “in kind” from food stamps, public housing subsidies, medical care, employer contributions for individuals, etc.; withdrawal of bank deposits; money borrowed; tax refunds; exchange of money between relatives living in the same household; gifts and lump-sum inheritances, insurance payments, and other types of lump-sum receipts."
    ],
-   "note": "The income bands on Overview, Customers and Profiles use this definition, before taxes."
+   "note": "The income bands on Overview and in the filters use this definition, before taxes."
   },
   {
    "id": "median_hh_income",

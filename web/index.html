@@ -22,22 +22,7 @@
         <div class="muted small">Free public data from Census, BLS, BEA and FRED</div>
       </div>
     </div>
-    <form class="picker" id="picker" autocomplete="off">
-      <label class="sr-only" for="level">Geography</label>
-      <select id="level" aria-label="Geography level">
-        <option value="us">United States</option>
-        <option value="state">State</option>
-        <option value="county" selected>County</option>
-        <option value="zip">ZIP code</option>
-      </select>
-      <select id="state" aria-label="State"></select>
-      <select id="county" aria-label="County"></select>
-      <input type="text" id="zip" inputmode="numeric" maxlength="5" placeholder="ZIP" aria-label="ZIP code">
-      <button class="primary" type="submit">Show</button>
-      <button type="button" id="add-market" title="Add this area to the markets you already have">+ Add market</button>
-      <button type="button" id="pick-markets" title="Tick several states and counties at once">Select several…</button>
-      <button type="button" class="icon-btn" id="theme" title="Toggle light/dark" aria-label="Toggle light or dark theme"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
-    </form>
+    <button type="button" class="icon-btn" id="theme" title="Toggle light/dark" aria-label="Toggle light or dark theme"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Sections">
@@ -53,12 +38,13 @@
     <button class="tab" role="tab" data-tab="about">Sources &amp; settings</button>
   </nav>
 
+  <section id="filters" class="filter-bar" aria-label="Filters for the whole app"></section>
   <section id="industry-bar" class="industry-bar hidden" aria-label="Type of business filter"></section>
 
   <main>
     <div id="key-notice"></div>
-    <div id="market-bar" class="market-bar hidden" aria-label="Selected markets"></div>
     <div class="area-title"><h2 id="area-name">…</h2><span id="area-sub" class="muted"></span></div>
+    <p id="applies" class="muted small"></p>
     <section id="view" aria-live="polite"></section>
   </main>
 

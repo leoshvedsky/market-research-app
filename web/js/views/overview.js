@@ -1,14 +1,17 @@
 // Overview: headline demographics for the area, benchmarked against its state and the US.
 import { api, card, defineLink, delta, downloadCSV, fmt, h, loading, table } from "../util.js";
 import { groupedBars, legend } from "../charts.js";
+import { keyOf, matchMarkets } from "../markets.js";
 
 export const KPI_KEYS = ["population", "median_hh_income", "per_capita_income", "median_age",
   "households", "bachelors_plus", "poverty_rate", "unemployment_rate", "median_home_value",
   "median_rent", "owner_occupied", "work_from_home"];
 
-export default async function overview(view, { params }) {
+export default async function overview(view, { params, state, profile }) {
   view.append(loading("Loading American Community Survey profile…"));
-  const [data, catalog] = await Promise.all([api("/api/profile", params), api("/api/metrics")]);
+  // The place, its state and the US: the same order as the benchmarks below.
+  const around = [keyOf(params), params.level === "county" ? params.state : null, params.level === "us" ? null : "us"].filter(Boolean);
+  const [data, catalog, match] = await Promise.all([api("/api/profile", params), api("/api/metrics"), matchMarkets(around, state.states, profile)]);
   const all = [data.area, ...data.benchmarks];
   const names = all.map((p) => shortName(p.name));
   view.replaceChildren();
@@ -25,6 +28,11 @@ export default async function overview(view, { params }) {
           d ? h("span", { class: d.up ? "up" : "down" }, `  ${d.text}`) : null);
       })));
   }));
+  const [here, ...others] = match;
+  const matchTile = (label, key, kind) => h("div", { class: "kpi filtered" }, h("div", { class: "label" }, label),
+    h("div", { class: "value" }, fmt(here.data?.[key], kind)),
+    h("div", { class: "bench" }, here.error ? here.error : others.map((b) => h("div", {}, `${b.label} ${fmt(b.data?.[key], kind)}`))));
+  kpis.prepend(matchTile("Matching households", "matched", "count"), matchTile("Share of households matching", "share", "pct"));
   view.append(kpis);
 
   const ageEl = h("div", { class: "chart" }), incEl = h("div", { class: "chart" }), raceEl = h("div", { class: "chart" });
