@@ -5,7 +5,7 @@ Spending tab works without a BLS key and without using up the small keyless
 daily quota. Run this after a new release:
 
     python scripts/update_cex.py            # everything
-    python scripts/update_cex.py --history  # only the yearly US averages behind the Trends graph
+    python scripts/update_cex.py --history  # only the yearly US averages and price indexes behind the Trends graph
 
 Series IDs are CXU + item + demographic group + column + M (mean per consumer unit).
 """
@@ -23,14 +23,16 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from app.config import settings  # noqa: E402
-from app.sources.spending import BRACKETS, CATEGORIES, REGIONS, TREND_YEARS  # noqa: E402
+from app.sources.spending import ALL_ITEMS, BRACKETS, CATEGORIES, PRICE_INDEX, REGIONS, TREND_YEARS  # noqa: E402
 
 OUT = ROOT / "app" / "data" / "cex.json"
 KEY = settings.bls_key  # from .env or the environment
 URL = f"https://api.bls.gov/publicAPI/{'v2' if KEY else 'v1'}/timeseries/data/"
 BATCH = 50 if KEY else 25
 SPAN = 20 if KEY else 10  # most years BLS returns in one request
-CPI = "CUUR0000SA0"  # CPI-U, all items, US city average, not seasonally adjusted
+CPI = "CUUR0000"  # + item code: CPI-U, US city average, not seasonally adjusted
+
+SOURCE = "BLS Consumer Expenditure Surveys, series CXU*M; CPI-U, series CUUR0000SA0 and CUUR0000 + the codes in prices"
 
 
 def fetch(ids: list[str], start: int | None = None, end: int | None = None) -> dict[str, dict[str, float]]:
@@ -61,17 +63,24 @@ def fetch(ids: list[str], start: int | None = None, end: int | None = None) -> d
     raise SystemExit(f"BLS refused the request: {message}\nTry again tomorrow or set BLS_API_KEY.")
 
 
-def fetch_history(year: int) -> tuple[dict[str, dict[str, float]], dict[str, float]]:
-    """Yearly US average per category, and the CPI, for TREND_YEARS of growth ending in `year`."""
+def fetch_history(year: int) -> dict[str, dict]:
+    """The `history`, `cpi` (all items) and `prices` (closest index per category) parts of the snapshot,
+    for TREND_YEARS of growth ending in `year`."""
     first = year - TREND_YEARS - max(c.get("avg_years", 1) for c in CATEGORIES) + 1
     ids = {f"CXU{c['code']}LB0101M": c["code"] for c in CATEGORIES}
-    wanted = [*ids, CPI]
+    items = sorted({ALL_ITEMS, *(p[0] for p in PRICE_INDEX.values())})
+    wanted = [*ids, *(CPI + i for i in items)]
     got: dict[str, dict[str, float]] = {sid: {} for sid in wanted}
     for start in range(first, year + 1, SPAN):
         for i in range(0, len(wanted), BATCH):
             for sid, vals in fetch(wanted[i:i + BATCH], start, min(start + SPAN - 1, year)).items():
                 got[sid].update(vals)
-    return {code: dict(sorted(got[sid].items())) for sid, code in ids.items()}, dict(sorted(got[CPI].items()))
+    prices = {i: dict(sorted(got[CPI + i].items())) for i in items}
+    gaps = [i for i, vals in prices.items() if len(vals) != year - first + 1]
+    if gaps:
+        raise SystemExit(f"BLS has no complete history for CPI {', '.join(gaps)}. Choose other indexes in PRICE_INDEX.")
+    return {"history": {code: dict(sorted(got[sid].items())) for sid, code in ids.items()},
+            "cpi": prices.pop(ALL_ITEMS), "prices": prices}
 
 
 def write(snap: dict) -> None:
@@ -82,8 +91,7 @@ def write(snap: dict) -> None:
 def main() -> None:
     if "--history" in sys.argv[1:]:
         snap = json.loads(OUT.read_text())
-        snap["history"], snap["cpi"] = fetch_history(snap["year"])
-        write(snap)
+        write({**snap, "source": SOURCE, **fetch_history(snap["year"])})
         return
     columns = {"all": "LB0101", **{b["key"]: b["cex"] for b in BRACKETS}, **REGIONS}
     ids = {f"CXU{c['code']}{col}M": (c["code"], name) for c in CATEGORIES for name, col in columns.items()}
@@ -103,9 +111,7 @@ def main() -> None:
     missing = [f"{c}/{n}" for c, cols in values.items() for n, v in cols.items() if v is None]
     if missing:
         print("No value for:", ", ".join(missing))
-    history, cpi = fetch_history(int(year))
-    write({"year": int(year), "source": "BLS Consumer Expenditure Surveys, series CXU*M; CPI-U, series CUUR0000SA0",
-           "values": values, "history": history, "cpi": cpi})
+    write({"year": int(year), "source": SOURCE, "values": values, **fetch_history(int(year))})
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ from ..config import ROOT
 from ..geo import Area
 
 SNAPSHOT = ROOT / "app" / "data" / "cex.json"
+GLOSSARY = ROOT / "app" / "data" / "glossary.json"
 
 # CE income ranges and the ACS table B19001 lines that match them, with weights, so
 # local household counts can be lined up with these ranges.
@@ -73,10 +74,100 @@ CATEGORIES: list[dict[str, Any]] = [
     {"code": "INSPENSN", "label": "Insurance and pensions", "part_of": "TOTALEXP"},
 ]
 
+# The published CPI index closest to each line, chosen from BLS's concordance of spending codes (UCC) to
+# price items (ELI). BLS pairs single items, not these totals, so the choice of index is this app's.
+#   close:   the index covers most of the line's spending and little else
+#   broad:   the index covers the line but also many other things
+#   partial: a large part of the line's spending is not in the index
+#   none:    the CPI does not cover this spending, so overall inflation stands in
+# Percentages are shares of the line's 2025 US spending whose code BLS pairs with an item in the index.
+# An index must have figures for the whole TREND_YEARS period: that rules out Household operations (SEHP, none
+# published for 2025) and Household furnishings and supplies (SAH31, starts in December 2009).
+ALL_ITEMS = "SA0"
+PRICE_INDEX: dict[str, tuple[str, str, str]] = {
+    "TOTALEXP": ("SA0", "partial", (
+        "The CPI leaves out about 30% of this total, mainly pensions, Social Security, gifts, mortgage interest and "
+        "property taxes.")),
+    "FOODHOME": ("SAF11", "close", ""),
+    "FOODAWAY": ("SEFV", "close", ""),
+    "ALCBEVG": ("SAF116", "close", ""),
+    "HOUSING": ("SAH", "partial", (
+        "The index covers about 56% of this line. It prices what owners' homes would rent for, not mortgage interest,"
+        " property taxes or repairs. Phone service, child care and internet are in other indexes.")),
+    "SHELTER": ("SAH1", "partial", (
+        "The index covers about 46% of this line. It prices what owners' homes would rent for, not mortgage interest,"
+        " property taxes or repairs.")),
+    "UTILS": ("SAH2", "partial", (
+        "The index covers about 70% of this line. The rest is mostly phone service, which the CPI files under "
+        "communication.")),
+    "HHOPER": ("SAS367", "partial", (
+        "The index covers about 61% of this line, mainly internet service and child care, and also many unrelated "
+        "services. The nearer match, Household operations (SEHP), has no published figures for 2025.")),
+    "HKPGSUPP": ("SEHN", "partial", (
+        "The index covers about 72% of this line. Garden supplies, stationery and postage are in other indexes.")),
+    "HHFURNSH": ("SAH3", "broad", (
+        "The index also includes housekeeping supplies and household services. Computers, phones and luggage are in "
+        "other indexes.")),
+    "430130": ("SEGE", "broad", (
+        "BLS pairs luggage with CPI item GE012 but publishes no index for it alone. This index also includes "
+        "stationery, gift wrap and infants' equipment.")),
+    "APPAREL": ("SAA", "close", "Laundry, dry cleaning and repairs are in this line but not in the index."),
+    "FOOTWEAR": ("SEAE", "close", ""),
+    "TRANS": ("SAT", "close", "Vehicle finance charges are in this line but not in the index."),
+    "VEHPURCH": ("SETA", "close", "The index also includes leased and rented vehicles."),
+    "HEALTH": ("SAM", "close", (
+        "The index follows everything medical providers are paid, including by insurers. This line counts only what "
+        "households pay themselves.")),
+    "ENTRTAIN": ("SAR", "close", "The index also includes reading materials."),
+    "PETS": ("SERB", "close", ""),
+    "PERSCARE": ("SAG1", "broad", (
+        "The index also includes legal, funeral, laundry and financial services, and personal goods such as luggage. "
+        "BLS has no index for only personal care products and services together.")),
+    "READING": ("SERG", "close", "Digital book readers are in this line but not in the index."),
+    "EDUCATN": ("SAE1", "close", (
+        "The index also includes child care, which this survey files under household services.")),
+    "TOBACCO": ("SEGA", "close", ""),
+    "MISC": ("SEGD", "partial", (
+        "The index covers about 40% of this line: legal, accounting, funeral and bank services. Most of the rest is "
+        "interest and finance charges, which the CPI excludes.")),
+    "CASHCONT": ("SA0", "none", (
+        "The CPI does not cover gifts, donations, alimony or child support, so overall inflation is used.")),
+    "INSPENSN": ("SA0", "none", (
+        "The CPI does not cover life insurance, pensions or Social Security contributions, so overall inflation is "
+        "used.")),
+}
+
 
 @lru_cache(maxsize=1)
 def snapshot() -> dict[str, Any]:
     return json.loads(SNAPSHOT.read_text())
+
+
+@lru_cache(maxsize=1)
+def _index_names() -> dict[str, str]:
+    """CPI index titles, from the glossary entries ("Apparel (SAA)")."""
+    entries = json.loads(GLOSSARY.read_text(encoding="utf-8"))["cpi"]
+    return {e["id"]: e["term"].rsplit(" (", 1)[0] for e in entries}
+
+
+def price_index(code: str) -> dict[str, str]:
+    """The CPI index used for one spending line, and how well it fits."""
+    cpi, fit, note = PRICE_INDEX[code]
+    return {"code": cpi, "title": _index_names()[cpi], "fit": fit, "note": note}
+
+
+def price_map() -> list[dict[str, str]]:
+    """Every spending line with its CPI index, for the glossary."""
+    return [{"line": c["code"], "label": c["label"], **price_index(c["code"])} for c in CATEGORIES]
+
+
+def _prices(cpi: str) -> dict[str, float]:
+    snap = snapshot()
+    return snap["cpi"] if cpi == ALL_ITEMS else snap["prices"][cpi]
+
+
+def _change(series: dict[str, float], first: int, last: int) -> float:
+    return 100 * (series[str(last)] / series[str(first)] - 1)
 
 
 def spending(area: Area) -> dict[str, Any]:
@@ -92,9 +183,13 @@ def spending(area: Area) -> dict[str, Any]:
             **c, "us": us, "region": values.get(region) if region else None, "top_income": top,
             "top_ratio": top / us if us and top is not None else None,
             "us_change_pct": 100 * (us / prev - 1) if us and prev and not c.get("avg_years") else None,
+            "price_change_pct": _change(_prices(PRICE_INDEX[c["code"]][0]), snap["year"] - 1, snap["year"]),
+            "price": price_index(c["code"]),
             "by_bracket": [values.get(b["key"]) for b in BRACKETS],
         })
-    return {"year": snap["year"], "region": region, "brackets": [b["label"] for b in BRACKETS], "rows": rows}
+    overall = _change(snap["cpi"], snap["year"] - 1, snap["year"])
+    return {"year": snap["year"], "region": region, "overall_price_change_pct": overall,
+            "brackets": [b["label"] for b in BRACKETS], "rows": rows}
 
 
 def cagr(first: float, last: float, years: int) -> float | None:
@@ -107,7 +202,9 @@ def cagr(first: float, last: float, years: int) -> float | None:
 def trend(years: int = TREND_YEARS) -> dict[str, Any]:
     """US average per household by category for each year, with total growth and CAGR.
 
-    `value` is dollars as spent; `real` is the same amount in the latest year's dollars (CPI-U).
+    `value` is dollars as spent; `real` is the same amount in the latest year's dollars (CPI-U, all items).
+    `own` removes the price change of the line's own CPI index instead (see PRICE_INDEX), which shows
+    roughly how much more or less of it households buy.
     Categories with `avg_years` use that many years' average at every point.
     """
     snap = snapshot()
@@ -116,6 +213,8 @@ def trend(years: int = TREND_YEARS) -> dict[str, Any]:
     rows = []
     for c in CATEGORIES:
         history, n = snap["history"][c["code"]], c.get("avg_years", 1)
+        price = price_index(c["code"])
+        index = _prices(price["code"])
         points: list[dict[str, Any]] = []
         for y in range(start, end + 1):
             span = [str(y - i) for i in range(n)]
@@ -123,17 +222,27 @@ def trend(years: int = TREND_YEARS) -> dict[str, Any]:
                 continue
             value = sum(history[s] for s in span) / n
             real = sum(history[s] * cpi[str(end)] / cpi[s] for s in span) / n
+            own = sum(history[s] * index[str(end)] / index[s] for s in span) / n
             before = points[-1] if points and points[-1]["year"] == y - 1 else None
-            points.append({"year": y, "value": round(value, 4), "real": round(real, 4),
+            points.append({"year": y, "value": round(value, 4), "real": round(real, 4), "own": round(own, 4),
                            "change_pct": 100 * (value / before["value"] - 1) if before else None,
-                           "real_change_pct": 100 * (real / before["real"] - 1) if before else None})
-        row = {**c, "points": points}
+                           "real_change_pct": 100 * (real / before["real"] - 1) if before else None,
+                           "own_change_pct": 100 * (own / before["own"] - 1) if before else None})
+        row = {**c, "points": points, "price": price}
         if len(points) > 1:
             a, b = points[0], points[-1]
             gap = b["year"] - a["year"]
             row.update({"from_year": a["year"], "to_year": b["year"],
                         "growth_pct": 100 * (b["value"] / a["value"] - 1), "cagr_pct": cagr(a["value"], b["value"], gap),
                         "real_growth_pct": 100 * (b["real"] / a["real"] - 1),
-                        "real_cagr_pct": cagr(a["real"], b["real"], gap)})
+                        "real_cagr_pct": cagr(a["real"], b["real"], gap),
+                        "own_growth_pct": 100 * (b["own"] / a["own"] - 1), "own_cagr_pct": cagr(a["own"], b["own"], gap)})
+            for key, series in (("price", index), ("overall", cpi)):  # prices alone, over the same years
+                first, last = series[str(a["year"])], series[str(b["year"])]
+                row.update({f"{key}_growth_pct": 100 * (last / first - 1), f"{key}_cagr_pct": cagr(first, last, gap)})
+            # Both price series start at 100 in the line's first year, so they can share a chart.
+            row["price_points"] = [{"year": y, "own": 100 * index[str(y)] / index[str(a["year"])],
+                                    "overall": 100 * cpi[str(y)] / cpi[str(a["year"])]}
+                                   for y in range(a["year"], b["year"] + 1)]
         rows.append(row)
     return {"start": start, "end": end, "years": years, "rows": rows}

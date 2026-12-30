@@ -178,6 +178,45 @@ def test_spending_trend_covers_20_years_and_cagr_compounds_back():
     assert luggage["points"][-1]["value"] == snap["values"]["430130"]["all"]  # same 3-year average as the Spending tab
 
 
+def test_every_spending_line_has_a_price_index_with_full_history():
+    snap = spending.snapshot()
+    assert set(spending.PRICE_INDEX) == {c["code"] for c in spending.CATEGORIES}
+    assert {fit for _, fit, _ in spending.PRICE_INDEX.values()} == {"close", "broad", "partial", "none"}
+    for code, (cpi, fit, note) in spending.PRICE_INDEX.items():
+        assert note or fit == "close", code  # a loose fit is always explained
+        assert (cpi == "SA0") if fit == "none" else True
+        assert set(spending._prices(cpi)) == set(snap["cpi"]), cpi  # no missing years
+
+
+def test_trend_removes_the_categorys_own_price_change():
+    rows = {r["code"]: r for r in client.get("/api/spending/trend").json()["rows"]}
+    prices = spending.snapshot()["prices"]
+    for r in rows.values():
+        n, first, last = r["to_year"] - r["from_year"], r["points"][0], r["points"][-1]
+        assert first["own"] * (1 + r["own_cagr_pct"] / 100) ** n == pytest.approx(last["own"], rel=1e-5)
+        assert r["price_points"][0] == pytest.approx({"year": r["from_year"], "own": 100, "overall": 100})
+        assert r["price_points"][-1]["own"] == pytest.approx(100 + r["price_growth_pct"])
+        if r["price"]["code"] == "SA0":
+            assert r["own_cagr_pct"] == pytest.approx(r["real_cagr_pct"])
+    shoes = rows["FOOTWEAR"]
+    assert shoes["price"]["code"] == "SEAE" and shoes["price"]["title"] == "Footwear"
+    first = shoes["points"][0]
+    assert first["own"] == pytest.approx(first["value"] * prices["SEAE"]["2025"] / prices["SEAE"]["2005"], abs=1e-3)
+    luggage = rows["430130"]
+    assert luggage["price"]["code"] == "SEGE" and luggage["price"]["fit"] == "broad"
+    assert luggage["own_cagr_pct"] > luggage["real_cagr_pct"]  # these prices rose less than prices overall
+
+
+def test_spending_shows_price_change_beside_overall():
+    body = client.get("/api/spending").json()
+    snap = spending.snapshot()
+    y, before = str(snap["year"]), str(snap["year"] - 1)
+    assert body["overall_price_change_pct"] == pytest.approx(100 * (snap["cpi"][y] / snap["cpi"][before] - 1))
+    food = next(r for r in body["rows"] if r["code"] == "FOODHOME")
+    p = snap["prices"]["SAF11"]
+    assert food["price_change_pct"] == pytest.approx(100 * (p[y] / p[before] - 1))
+
+
 def test_cagr():
     assert spending.cagr(100, 200, 10) == pytest.approx(7.177, abs=1e-3)
     assert spending.cagr(100, 50, 1) == pytest.approx(-50)
