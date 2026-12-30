@@ -8,23 +8,25 @@ import competition from "./js/views/competition.js";
 import mapView from "./js/views/map.js";
 import trends from "./js/views/trends.js";
 import compare from "./js/views/compare.js";
+import glossary from "./js/views/glossary.js";
 import about from "./js/views/about.js";
 import { DEFAULT_NAICS, renderIndustryBar } from "./js/industry.js";
 import { MAX_MARKETS, isMarket, keyOf, marketLabel, marketParams, openPicker } from "./js/markets.js";
 
-const VIEWS = { overview, customers, profiles, spending, competition, map: mapView, trends, compare, about };
+const VIEWS = { overview, customers, profiles, spending, competition, map: mapView, trends, compare, glossary, about };
 const USES_INDUSTRY = new Set(["customers", "profiles", "competition", "map"]);
 const COMBINES = new Set(["customers", "profiles", "map", "compare"]); // tabs that use every selected market
 const $ = (id) => document.getElementById(id);
 
 const state = {
   level: "county", state: "06", county: "037", zip: "", tab: "overview",
-  naics: DEFAULT_NAICS, markets: [], status: null, states: [], counties: [],
+  naics: DEFAULT_NAICS, markets: [], term: "", status: null, states: [], counties: [],
 };
 
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   for (const k of ["level", "state", "county", "zip", "tab", "naics"]) if (p.get(k)) state[k] = p.get(k);
+  state.term = p.get("term") || "";
   const listed = (p.get("markets") || "").split(",").filter(isMarket).slice(0, MAX_MARKETS);
   if (listed.length) state.markets = listed;
   else if (p.get("level")) state.markets = [focus()];
@@ -46,6 +48,7 @@ function writeHash() {
   if (state.level === "zip") p.set("zip", state.zip);
   if (state.naics) p.set("naics", state.naics);
   if (state.markets.length > 1) p.set("markets", state.markets.join(","));
+  if (state.tab === "glossary" && state.term) p.set("term", state.term);
   history.replaceState(null, "", "#" + p.toString());
 }
 
@@ -86,7 +89,7 @@ async function syncPicker() {
 let barTurn = 0;
 async function renderMarketBar() {
   const mine = ++barTurn;
-  const bar = $("market-bar"), many = state.markets.length > 1 && state.tab !== "profiles"; // Profiles lists the selection in its own picker
+  const bar = $("market-bar"), many = state.markets.length > 1 && state.tab !== "profiles" && state.tab !== "glossary"; // Profiles lists the selection in its own picker
   bar.classList.toggle("hidden", !many);
   if (!many) { bar.replaceChildren(); return; }
   const labels = await Promise.all(state.markets.map((k) => marketLabel(k, state.states)));
@@ -137,6 +140,11 @@ function renderKeyNotice() {
 }
 
 function renderHeading() {
+  if (state.tab === "glossary") {
+    $("area-name").textContent = "Glossary";
+    $("area-sub").textContent = "What each category covers, in the agencies' own words";
+    return;
+  }
   const many = state.markets.length > 1;
   $("area-name").textContent = many && COMBINES.has(state.tab) ? `${state.markets.length} markets` : areaLabel();
   $("area-sub").textContent = many ? (COMBINES.has(state.tab) ? "Selected markets together" : "This tab shows one market at a time. Click another above to switch.") :
@@ -163,10 +171,11 @@ export async function render() {
   if (USES_INDUSTRY.has(state.tab)) {
     renderIndustryBar(bar, state.naics, (code) => { state.naics = code; render(); });
   }
-  const view = $("view");
-  view.replaceChildren();
+  // Each tab draws in its own pane, so a slow answer for a tab you already left cannot land on this one.
+  const view = h("div");
+  $("view").replaceChildren(view);
   try {
-    await VIEWS[state.tab](view, { state, params: areaParams(), label: areaLabel(), markets: state.markets, selectMarkets, rerender: render });
+    await VIEWS[state.tab](view, { state, params: areaParams(), label: areaLabel(), markets: state.markets, selectMarkets, rerender: render, setTerm: (term) => { state.term = term; writeHash(); } });
   } catch (e) {
     view.replaceChildren(errorBox(e));
   }

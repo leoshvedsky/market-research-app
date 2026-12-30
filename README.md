@@ -28,6 +28,7 @@ It runs in any web browser and as a desktop window, on macOS, Windows and Linux.
 | Which kinds of household spending grew or shrank over 20 years? | **Trends** (yearly change, total growth, CAGR) |
 | How do consumers feel, and what are they searching for? | **Trends** (sentiment, search interest) |
 | Which of my candidate locations looks best on paper? | **Compare** |
+| What exactly does a category such as "Apparel and services" or "NAICS 448320" cover? | **Glossary** |
 
 Everything is **descriptive**: the dashboard reports published statistics and simple
 arithmetic on them. Forecasting (predictive) and recommendations (prescriptive) are out
@@ -50,6 +51,7 @@ of scope for this version.
 - **Choose places by fit:** on Profiles, tick states and then counties inside each one. Both lists show the share and number of households that match your age and income filters, and re-rank when the filters change.
 - **Several markets at once:** press "Select several…" to tick any mix of states and counties (up to 50), or add them one by one with "+ Add market", ZIP codes included. Profiles and Customers add them up without counting overlaps twice; Map & rankings covers the counties of every selected state; Competition lists them with a total; Overview, Spending and Trends show the one you click. The selection is kept in the page address, so it can be bookmarked.
 - **Compare:** every selected market side by side.
+- **Glossary:** official definitions of every category in the app: BLS spending lines and job terms, Census measures, all 2,196 NAICS 2017 industries, and FRED's own notes for each series. Search it, or press "Definition" next to a category on the other tabs.
 - **CSV export** on every table, **light and dark themes**, shareable URLs (the area and tab live in the address bar).
 - **Fast and quota-friendly:** every agency response is cached on disk for 30 days (configurable).
 - **Keys stay private:** keys live in a git-ignored `.env` file and are used only by the local server.
@@ -93,7 +95,7 @@ With `make`: `make install`, then `make run` or `make desktop-install && make de
 |---|---|---|---|
 | Census Bureau | Overview, Customers, Profiles, Competition, Map, Compare | **Yes** | api.census.gov/data/key_signup.html |
 | BLS | Unemployment trends | No, a key raises the daily limit | data.bls.gov/registrationEngine |
-| FRED | FRED series and sentiment on Trends, retail sales on Spending | Yes, for those panels | fred.stlouisfed.org/docs/api/api_key.html |
+| FRED | FRED series and sentiment on Trends, retail sales on Spending, series notes in the Glossary | Yes, for those panels | fred.stlouisfed.org/docs/api/api_key.html |
 | BEA | Income and GDP history, BEA map | Yes, for those panels | apps.bea.gov/API/signup |
 
 All four are free. Put them in `.env` (see `.env.example`), never in code. `.env` is
@@ -135,6 +137,9 @@ app/
     fred.py          FRED series, presets and retail sales
     spending.py      BLS household spending by category and income
     profiles.py      customer profile overlay and neighborhood groups
+    glossary.py      definitions: BLS and Census terms, NAICS, FRED notes
+  data/glossary.json BLS and Census definitions, quoted from the agencies
+  data/naics.json    2017 NAICS Manual descriptions (rebuild: scripts/update_naics.py)
   data/cex.json      BLS Consumer Expenditure snapshot (rebuild: scripts/update_cex.py)
 web/
   index.html, styles.css, app.js
@@ -182,6 +187,9 @@ tests/               offline tests with mocked APIs
   selected state and charts the CSV you download. The file is read in the browser only.
 - **Yelp is not included:** its free access is a 30-day evaluation trial, and its terms do not
   allow commercial analysis of the data.
+- **Glossary text** is quoted from the agencies and marked with where it sits in the source; "In this app" lines are
+  this app's own remarks. BLS and Census terms are stored in `app/data/glossary.json` and were copied on 2026-12-30, so
+  check them after a new release. FRED notes are fetched live and need the FRED key.
 - **Industry codes:** CBP uses NAICS 2017, Nonemployer Statistics uses NAICS 2022. Most
   2-4 digit codes are identical.
 - **Connecticut** replaced its counties with planning regions in 2022. County maps for
@@ -240,6 +248,12 @@ series carry the terms of their original sources.
 - U.S. Bureau of Labor Statistics. "BLS Public Data API." https://www.bls.gov/developers/
 - U.S. Bureau of Economic Analysis. "BEA Data API." https://apps.bea.gov/api/
 - U.S. Bureau of Labor Statistics. "Consumer Expenditure Surveys." https://www.bls.gov/cex/
+- U.S. Bureau of Labor Statistics. "Glossary," Consumer Expenditure Surveys. https://www.bls.gov/cex/csxgloss.htm
+- U.S. Bureau of Labor Statistics. "Glossary." https://www.bls.gov/bls/glossary.htm
+- U.S. Census Bureau. "American Community Survey and Puerto Rico Community Survey: 2024 Subject Definitions." https://www2.census.gov/programs-surveys/acs/tech_docs/subject_definitions/2024_ACSSubjectDefinitions.pdf
+- U.S. Census Bureau. "County Business Patterns (CBP) Glossary." https://www.census.gov/programs-surveys/cbp/about/glossary.html
+- U.S. Census Bureau. "Nonemployer Statistics (NES) Glossary." https://www.census.gov/programs-surveys/nonemployer-statistics/about/glossary.html
+- U.S. Office of Management and Budget. "North American Industry Classification System: United States, 2017." https://www2.census.gov/library/reference/naics/publications/2017-NAICS-Manual.pdf
 - U.S. Bureau of Labor Statistics. "Consumer Expenditures 2025" (news release, October 29, 2026). https://www.bls.gov/news.release/archives/cesan_10292026.htm
 - Singleton, A. et al. US Geodemographic Classification: paper in *EPJ Data Science* (2024), https://epjdatascience.springeropen.com/articles/10.1140/epjds/s13688-024-00466-1; data, https://github.com/alexsingleton/US_Geodemographic
 - U.S. Census Bureau. "B19037: Age of Householder by Household Income." https://api.census.gov/data/2024/acs/acs5/groups/B19037.html

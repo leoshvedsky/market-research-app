@@ -1,0 +1,928 @@
+{
+ "retrieved": "2026-12-30",
+ "sources": {
+  "ce": {
+   "agency": "BLS",
+   "title": "U.S. Bureau of Labor Statistics. “Glossary.” Consumer Expenditure Surveys. Last modified October 29, 2026.",
+   "url": "https://www.bls.gov/cex/csxgloss.htm",
+   "name": "BLS Consumer Expenditure Surveys glossary"
+  },
+  "bls": {
+   "agency": "BLS",
+   "title": "U.S. Bureau of Labor Statistics. “Glossary.”",
+   "url": "https://www.bls.gov/bls/glossary.htm",
+   "name": "BLS glossary"
+  },
+  "acs": {
+   "agency": "Census",
+   "title": "U.S. Census Bureau. “American Community Survey and Puerto Rico Community Survey: 2024 Subject Definitions.”",
+   "url": "https://www2.census.gov/programs-surveys/acs/tech_docs/subject_definitions/2024_ACSSubjectDefinitions.pdf",
+   "name": "Census ACS 2024 Subject Definitions"
+  },
+  "cbp": {
+   "agency": "Census",
+   "title": "U.S. Census Bureau. “County Business Patterns (CBP) Glossary.” Last revised October 22, 2026.",
+   "url": "https://www.census.gov/programs-surveys/cbp/about/glossary.html",
+   "name": "Census County Business Patterns glossary"
+  },
+  "nes": {
+   "agency": "Census",
+   "title": "U.S. Census Bureau. “Nonemployer Statistics (NES) Glossary.” Last revised October 22, 2026.",
+   "url": "https://www.census.gov/programs-surveys/nonemployer-statistics/about/glossary.html",
+   "name": "Census Nonemployer Statistics glossary"
+  },
+  "naics": {
+   "agency": "Census",
+   "title": "U.S. Office of Management and Budget. “North American Industry Classification System: United States, 2017.” Hosted by the U.S. Census Bureau.",
+   "url": "https://www2.census.gov/library/reference/naics/publications/2017-NAICS-Manual.pdf",
+   "name": "2017 NAICS Manual"
+  }
+ },
+ "bls": [
+  {
+   "id": "TOTALEXP",
+   "term": "All spending",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Expenditures” introduction",
+   "text": [
+    "Expenditures consist of the transaction costs, including excise and sales taxes, of goods and services acquired during the interview or recordkeeping period. Expenditure estimates include expenditures for gifts, but exclude purchases or portions of purchases directly assignable to business purposes. Periodic credit or installment payments on goods or services already acquired are also excluded. The full cost of each purchase is recorded, even though full payment may not have been made at the date of purchase."
+   ]
+  },
+  {
+   "id": "FOODHOME",
+   "term": "Food at home (groceries)",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Food at home”",
+   "text": [
+    "Food at home refers to the total expenditures for food at grocery stores (or other food stores) and food prepared by the consumer unit on trips. It excludes the purchase of nonfood items."
+   ]
+  },
+  {
+   "id": "FOODAWAY",
+   "term": "Food away from home (restaurants)",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Food away from home”",
+   "text": [
+    "Food away from home includes all meals (breakfast and brunch, lunch, dinner and snacks and nonalcoholic beverages) including tips at fast food, take-out, delivery, concession stands, buffet and cafeteria, at full-service restaurants, and at vending machines and mobile vendors. Also included are board (including at school), meals as pay, special catered affairs, such as weddings, bar mitzvahs, and confirmations, school lunches, and meals away from home on trips."
+   ]
+  },
+  {
+   "id": "ALCBEVG",
+   "term": "Alcoholic beverages",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Alcoholic beverages”",
+   "text": [
+    "Alcoholic beverages includes beer, ale, and other malt beverages, distilled spirits at home, and wine."
+   ]
+  },
+  {
+   "id": "HOUSING",
+   "term": "Housing",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Housing” section",
+   "text": [],
+   "note": "BLS gives no single definition for this line. It is the total of the parts below, each in BLS wording. It also takes in household services, housekeeping supplies, and furnishings and equipment, which have their own entries here. Paying down a mortgage does not count as spending; the interest does.",
+   "parts": [
+    {
+     "name": "Owned dwellings",
+     "text": "includes interest on mortgages, interest on home equity loans and lines of credit, property taxes and insurance, refinancing and prepayment charges, ground rent, expenses for property management and security, homeowners' insurance, fire insurance and extended coverage, expenses for repairs and maintenance contracted out, and expenses of materials for owner-performed repairs and maintenance for dwellings used or maintained by the consumer unit. Mortgage principal repayments are payments of loans and are shown in Other financial information."
+    },
+    {
+     "name": "Rented dwellings",
+     "text": "includes rent paid for dwellings, rent received as pay, parking fees, maintenance, and other expenses."
+    },
+    {
+     "name": "Other lodging",
+     "text": "includes all expenses for vacation homes, school, college, hotels, motels, and other lodging while out of town."
+    },
+    {
+     "name": "Utilities, fuels, and public services",
+     "text": "includes natural gas; electricity; fuel oil and other fuels, such as wood, kerosene, coal, and bottled gas; water and other public services, such as garbage and trash collection, sewerage maintenance, septic tank cleaning; and telephone charges."
+    }
+   ]
+  },
+  {
+   "id": "SHELTER",
+   "term": "Shelter",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Housing” section",
+   "text": [],
+   "note": "BLS gives no single definition for this line. It is the total of the parts below, each in BLS wording.",
+   "parts": [
+    {
+     "name": "Owned dwellings",
+     "text": "includes interest on mortgages, interest on home equity loans and lines of credit, property taxes and insurance, refinancing and prepayment charges, ground rent, expenses for property management and security, homeowners' insurance, fire insurance and extended coverage, expenses for repairs and maintenance contracted out, and expenses of materials for owner-performed repairs and maintenance for dwellings used or maintained by the consumer unit. Mortgage principal repayments are payments of loans and are shown in Other financial information."
+    },
+    {
+     "name": "Rented dwellings",
+     "text": "includes rent paid for dwellings, rent received as pay, parking fees, maintenance, and other expenses."
+    },
+    {
+     "name": "Other lodging",
+     "text": "includes all expenses for vacation homes, school, college, hotels, motels, and other lodging while out of town."
+    }
+   ]
+  },
+  {
+   "id": "UTILS",
+   "term": "Utilities and fuels",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Utilities, fuels, and public services”",
+   "text": [
+    "Utilities, fuels, and public services includes natural gas; electricity; fuel oil and other fuels, such as wood, kerosene, coal, and bottled gas; water and other public services, such as garbage and trash collection, sewerage maintenance, septic tank cleaning; and telephone charges."
+   ]
+  },
+  {
+   "id": "HHOPER",
+   "term": "Household services",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Housing” section",
+   "text": [],
+   "note": "BLS gives no single definition for this line. It is the total of the parts below, each in BLS wording. BLS tables call it “household operations”.",
+   "parts": [
+    {
+     "name": "Personal services",
+     "text": "includes baby-sitting; day care, nursery school, and preschool tuition; care of the elderly, invalids and handicapped; adult day care; and domestic and other duties."
+    },
+    {
+     "name": "Other household expenses",
+     "text": "includes housekeeping services, gardening and lawn care services, coin-operated laundry and dry-cleaning (non-clothing), termite and pest control products and services, home security systems service fees, moving, storage, and freight expenses, repair of computer systems for home use, computer information services, reupholstering and furniture repair, rental and repair of lawn and gardening tools, and rental of other household equipment."
+    }
+   ]
+  },
+  {
+   "id": "HKPGSUPP",
+   "term": "Housekeeping supplies",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Housekeeping supplies”",
+   "text": [
+    "Housekeeping supplies includes laundry and cleaning supplies, paper towels, napkins, and toilet tissue, stationery supplies, postage, delivery services, miscellaneous household products, and lawn and garden supplies."
+   ]
+  },
+  {
+   "id": "HHFURNSH",
+   "term": "Furnishings and equipment",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Housing” section",
+   "text": [],
+   "note": "BLS gives no single definition for this line. It is the total of the parts below, each in BLS wording.",
+   "parts": [
+    {
+     "name": "Household textiles",
+     "text": "includes bathroom, bedroom, kitchen and dining room, other linens, curtains and drapes, slipcovers and decorative pillows, and sewing materials."
+    },
+    {
+     "name": "Furniture",
+     "text": "includes living room; dining room; kitchen; bedroom; nursery; porch, lawn, and other outdoor furniture."
+    },
+    {
+     "name": "Floor coverings",
+     "text": "includes new and replacement wall-to-wall carpets, room-size rugs, and other non-permanent floor coverings."
+    },
+    {
+     "name": "Major appliances",
+     "text": "includes refrigerators and freezers, dishwashers and garbage disposals, stoves and ovens, vacuum cleaners, microwaves, air-conditioners, sewing machines, washing machines and dryers, and floor cleaning equipment."
+    },
+    {
+     "name": "Small appliances/miscellaneous housewares",
+     "text": "includes small electrical kitchen appliances, portable heating and cooling equipment, china and other dinnerware, flatware, glassware, silver and other serving pieces, nonelectric cookware, and plastic dinnerware (excludes personal care appliances)."
+    },
+    {
+     "name": "Miscellaneous household equipment",
+     "text": "includes typewriters, luggage, lamps and light fixtures, window coverings, clocks, lawnmowers and gardening equipment, other hand and power tools, telephone answering devices, telephones and accessories, computers and computer hardware for home use, computer software and accessories for home use, calculators, business equipment for home use, floral arrangements and house plants, rental of furniture, closet and storage items, other household decorative items, infants' equipment, outdoor equipment, smoke alarms, other household appliances, and other small miscellaneous furnishings."
+    }
+   ]
+  },
+  {
+   "id": "430130",
+   "term": "Luggage (3-year average)",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Miscellaneous household equipment”",
+   "text": [],
+   "note": "BLS does not define luggage on its own. It names it as one item in the group below. The app shows only the luggage item (code 430130), not the whole group.",
+   "parts": [
+    {
+     "name": "Miscellaneous household equipment",
+     "text": "includes typewriters, luggage, lamps and light fixtures, window coverings, clocks, lawnmowers and gardening equipment, other hand and power tools, telephone answering devices, telephones and accessories, computers and computer hardware for home use, computer software and accessories for home use, calculators, business equipment for home use, floral arrangements and house plants, rental of furniture, closet and storage items, other household decorative items, infants' equipment, outdoor equipment, smoke alarms, other household appliances, and other small miscellaneous furnishings."
+    }
+   ]
+  },
+  {
+   "id": "APPAREL",
+   "term": "Apparel and services",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Apparel and services” section",
+   "text": [],
+   "note": "BLS gives no single definition for this line. It is the total of the parts below, each in BLS wording.",
+   "parts": [
+    {
+     "name": "Men's and boys' apparel",
+     "text": "includes coats and jackets, sweaters and vests, sportcoats and tailored jackets, trousers and slacks, shorts and short sets, sportswear, shirts, underwear, nightwear, hosiery, uniforms, and other accessories."
+    },
+    {
+     "name": "Women's and girls' apparel",
+     "text": "includes coats and jackets, furs, sportcoats and tailored jackets, sweaters and vests, blouses and shirts, dresses, jeans, culottes, slacks, shorts, sportswear, underwear, nightwear, uniforms, hosiery, and other accessories."
+    },
+    {
+     "name": "Apparel for children under age 2",
+     "text": "includes coats, jackets, and snowsuits; underwear; diapers; dresses; crawlers and other sleeping garments; hosiery; footwear; and accessories."
+    },
+    {
+     "name": "Footwear",
+     "text": "includes articles such as shoes, slippers, boots, and other similar items. It excludes footwear for children under age 2 and special footwear used for sports such as bowling or golf shoes."
+    },
+    {
+     "name": "Other apparel products and services",
+     "text": "includes material for making clothes, shoe repair, alterations and repairs, sewing patterns and notions, clothing rental, clothing storage, dry cleaning and sent-out laundry, watches, jewelry, and repairs to watches and jewelry."
+    }
+   ]
+  },
+  {
+   "id": "FOOTWEAR",
+   "term": "Footwear",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Footwear”",
+   "text": [
+    "Footwear includes articles such as shoes, slippers, boots, and other similar items. It excludes footwear for children under age 2 and special footwear used for sports such as bowling or golf shoes."
+   ]
+  },
+  {
+   "id": "TRANS",
+   "term": "Transportation",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Transportation” section",
+   "text": [],
+   "note": "BLS gives no single definition for this line. It is the total of the parts below, each in BLS wording.",
+   "parts": [
+    {
+     "name": "Vehicle purchases (net outlay)",
+     "text": "a net outlay is defined as the household's total payment or purchase amount of a good or service minus any reimbursements. A net outlay is commonly referred to as the total out-of-pocket spending. Vehicle purchases (net outlay) include the purchase price minus trade-in value on new and used domestic and imported cars and trucks and other vehicles, such as motorcycles."
+    },
+    {
+     "name": "Vehicle finance charges",
+     "text": "includes the dollar amount of interest paid for a loan contracted for the purchase of vehicles described above."
+    },
+    {
+     "name": "Gasoline and other fuels",
+     "text": "includes gasoline, diesel fuel, gasoline on out of town trips, and electric vehicle charging."
+    },
+    {
+     "name": "Maintenance and repairs",
+     "text": "includes vehicle maintenance and repairs, vehicle parts, accessories, and fluids, motor oil on out of town trips, and tires (purchased, replaced, and installed)."
+    },
+    {
+     "name": "Vehicle insurance",
+     "text": "includes the premium paid for insuring cars, trucks, and other vehicles."
+    },
+    {
+     "name": "Public transportation",
+     "text": "includes fares for mass transit, buses, trains, airlines, taxis, school buses for which a fee is charged, and boats."
+    },
+    {
+     "name": "Vehicle rental, leases, licenses, and other charges",
+     "text": "includes leased and rented cars, trucks, motorcycles, and aircraft; inspection fees; vehicle registration including property tax; driver's license fees; parking fees; towing charges; tolls; and automobile service clubs."
+    }
+   ]
+  },
+  {
+   "id": "VEHPURCH",
+   "term": "Vehicle purchases",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Vehicle purchases (net outlay)”",
+   "text": [
+    "Vehicle purchases (net outlay) a net outlay is defined as the household's total payment or purchase amount of a good or service minus any reimbursements. A net outlay is commonly referred to as the total out-of-pocket spending. Vehicle purchases (net outlay) include the purchase price minus trade-in value on new and used domestic and imported cars and trucks and other vehicles, such as motorcycles."
+   ]
+  },
+  {
+   "id": "HEALTH",
+   "term": "Healthcare",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Healthcare” section",
+   "text": [],
+   "note": "BLS gives no single definition for this line. It is the total of the parts below, each in BLS wording.",
+   "parts": [
+    {
+     "name": "Health insurance",
+     "text": "includes traditional fee-for-service health plans, preferred-provider health plans, health maintenance organizations (HMO's), commercial Medicare supplements, and other health insurance."
+    },
+    {
+     "name": "Medical services",
+     "text": "includes hospital rooms and services, physicians' services, service by a professional other than a physician, eye and dental care, lab tests and X-rays, medical care in a retirement community, and care in convalescent or nursing home."
+    },
+    {
+     "name": "Drugs",
+     "text": "includes nonprescription drugs and vitamins and prescription drugs."
+    },
+    {
+     "name": "Medical supplies",
+     "text": "includes topicals and dressings, antiseptics, bandages, cotton, first aid kits, contraceptives, syringes, ice bags, thermometers, sun lamps, vaporizers, heating pads, medical appliances (such as braces, canes, crutches, walkers, eyeglasses, and hearing aids), and rental and repair of medical equipment."
+    }
+   ]
+  },
+  {
+   "id": "ENTRTAIN",
+   "term": "Entertainment",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Entertainment” section",
+   "text": [],
+   "note": "BLS gives no single definition for this line. It is the total of the parts below, each in BLS wording.",
+   "parts": [
+    {
+     "name": "Fees and admissions",
+     "text": "includes fees for participant sports; admissions to sporting events, movies, concerts, and plays; health, swimming, tennis and country club memberships; fees for other social, recreational, and fraternal organizations; recreational lessons or instruction; rental of movies, and recreation expenses on trips."
+    },
+    {
+     "name": "Television, radio, and sound equipment",
+     "text": "includes television sets, video recorders, video cassettes, tapes, discs, disc players, video game hardware, video game cartridges, cable TV, radios, phonographs, tape recorders and players, sound components, records, compact discs, and tapes (including records, compact discs, and tapes purchased through mail order clubs), musical instruments, and rental and repair of TV and sound equipment."
+    },
+    {
+     "name": "Pets, toys, hobbies, and playground equipment",
+     "text": "includes pets, pet food, pet services, veterinary expenses, etc.; toys, games, hobbies, and tricycles; and playground equipment."
+    },
+    {
+     "name": "Other entertainment equipment and services",
+     "text": "includes indoor exercise equipment, athletic shoes, bicycles, trailers, purchase and rental of motorized campers and other recreational vehicles, camping equipment, hunting and fishing equipment, sports equipment (winter, water, and other), boats, boat motors and boat trailers, rental of boats, landing and docking fees, rental and repair of sports equipment, photographic equipment and supplies (film and film processing), photographer fees, repair and rental of photo equipment, fireworks, and pinball and electronic video games."
+    }
+   ]
+  },
+  {
+   "id": "PETS",
+   "term": "Pets",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Pets, toys, hobbies, and playground equipment”",
+   "text": [],
+   "note": "BLS defines pets together with toys and hobbies. The app shows only the pets item: pets, pet food, pet services and vet bills.",
+   "parts": [
+    {
+     "name": "Pets, toys, hobbies, and playground equipment",
+     "text": "includes pets, pet food, pet services, veterinary expenses, etc.; toys, games, hobbies, and tricycles; and playground equipment."
+    }
+   ]
+  },
+  {
+   "id": "PERSCARE",
+   "term": "Personal care",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Personal care products and services”",
+   "text": [
+    "Personal care products and services includes products for the hair, oral hygiene products, shaving needs, cosmetics and bath products, electric personal care appliances, other personal care products, and personal care services for males and females."
+   ]
+  },
+  {
+   "id": "READING",
+   "term": "Reading",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Reading”",
+   "text": [
+    "Reading includes subscriptions for newspapers and magazines; e-books and digital reading material; and the purchase of single-copy newspapers, magazines, newsletters, and books."
+   ]
+  },
+  {
+   "id": "EDUCATN",
+   "term": "Education",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Education”",
+   "text": [
+    "Education includes tuition; fees; and textbooks, supplies, and equipment for public and private nursery schools, elementary and high schools, colleges and universities, and other schools, and prepaid tuition."
+   ]
+  },
+  {
+   "id": "TOBACCO",
+   "term": "Tobacco",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Tobacco products and smoking supplies”",
+   "text": [
+    "Tobacco products and smoking supplies includes cigarettes, e-cigarettes, cigars, snuff, loose smoking tobacco, chewing tobacco, and smoking accessories (such as cigarette or cigar holders, pipes, flints, lighters, and pipe cleaners)."
+   ]
+  },
+  {
+   "id": "MISC",
+   "term": "Miscellaneous",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Miscellaneous”",
+   "text": [
+    "Miscellaneous includes safety deposit box rental, checking account fees and other bank service charges, credit card memberships, legal fees, accounting fees, funerals, cemetery lots, union dues, occupational expenses, expenses for other properties, and finance charges other than those for vehicles."
+   ]
+  },
+  {
+   "id": "CASHCONT",
+   "term": "Cash contributions",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Cash contributions”",
+   "text": [
+    "Cash contributions includes cash contributed to persons or organizations outside the consumer unit, including alimony and child support payments; care of students away from home; and contributions to religious, educational, charitable, or political organizations."
+   ]
+  },
+  {
+   "id": "INSPENSN",
+   "term": "Insurance and pensions",
+   "group": "Household spending",
+   "source": "ce",
+   "where": "“Personal insurance and pensions”",
+   "text": [
+    "Personal insurance and pensions includes life, endowment, annuities, and other personal insurance, other non-health insurance, and retirement, pensions, and social security."
+   ],
+   "note": "Home, car and health insurance are not here; they count under housing, transportation and healthcare."
+  },
+  {
+   "id": "consumer_unit",
+   "term": "Household (BLS “consumer unit”)",
+   "group": "How the survey works",
+   "source": "ce",
+   "where": "“Consumer unit”",
+   "text": [
+    "Consumer units consist of families, single persons living alone or sharing a household with others but who are financially independent, or two or more persons living together who share major expenses."
+   ],
+   "note": "The app calls these households. They are close to, but not the same as, Census households."
+  },
+  {
+   "id": "income_before_taxes",
+   "term": "Income ranges",
+   "group": "How the survey works",
+   "source": "ce",
+   "where": "“Income before taxes”",
+   "text": [
+    "The total money earnings and selected money receipts during the 12 months prior to the interview date."
+   ],
+   "note": "The income ranges on Spending use income before taxes."
+  },
+  {
+   "id": "regions",
+   "term": "Regions",
+   "group": "How the survey works",
+   "source": "ce",
+   "where": "“Regions”",
+   "text": [
+    "Data are presented for four major regions: Northeast, Midwest, South, and West. Consumer units are classified by region, according to the address at which the family was residing during the time of their participation in the survey."
+   ]
+  },
+  {
+   "id": "labor_force",
+   "term": "Labor force",
+   "group": "Jobs and prices",
+   "source": "bls",
+   "where": "“Labor force”",
+   "text": [
+    "People ages 16 years and older and classified as employed or unemployed."
+   ]
+  },
+  {
+   "id": "unemployment",
+   "term": "Unemployment rate",
+   "group": "Jobs and prices",
+   "source": "bls",
+   "where": "“Unemployment rate”",
+   "text": [
+    "Number unemployed as a percentage of the labor force."
+   ],
+   "note": "The monthly rate on Trends. State and county figures are BLS estimates."
+  },
+  {
+   "id": "unemployed",
+   "term": "Unemployed",
+   "group": "Jobs and prices",
+   "source": "bls",
+   "where": "“Unemployed”",
+   "text": [
+    "People who had no employment during the reference week, were available for work at that time, and had made specific efforts to find employment sometime during the 4-week period ending with the reference week."
+   ]
+  },
+  {
+   "id": "employed",
+   "term": "Employed",
+   "group": "Jobs and prices",
+   "source": "bls",
+   "where": "“Employed”",
+   "text": [
+    "People who, during the reference week, did any work for pay or profit; did at least 15 hours of unpaid work in a family-operated enterprise; or were temporarily absent from their regular job(s) because of illness, vacation, bad weather, an industrial dispute, or various personal reasons."
+   ]
+  },
+  {
+   "id": "seasonal",
+   "term": "Seasonal adjustment",
+   "group": "Jobs and prices",
+   "source": "bls",
+   "where": "“Seasonal adjustment”",
+   "text": [
+    "Statistical modification designed to remove the influences of predictable patterns over a year in order to allow more consistent comparison across periods, including months and quarters."
+   ],
+   "note": "The US unemployment series is adjusted. State and county series here are not, so compare the same month in different years."
+  },
+  {
+   "id": "cpi",
+   "term": "Consumer Price Index (inflation)",
+   "group": "Jobs and prices",
+   "source": "bls",
+   "where": "“Consumer Price Index”",
+   "text": [
+    "A measure of the average change over time in the prices paid by urban consumers for a market basket of consumer goods and services."
+   ],
+   "note": "“After inflation” figures on Trends use this index."
+  }
+ ],
+ "census": [
+  {
+   "id": "population",
+   "term": "Population",
+   "group": "People",
+   "text": [],
+   "note": "Everyone living in the area: people in households and people in group quarters, such as dormitories and nursing homes. The Census definitions document has no separate entry for this total."
+  },
+  {
+   "id": "age",
+   "term": "Age groups",
+   "group": "People",
+   "source": "acs",
+   "where": "“Age”, page 56",
+   "text": [
+    "The age classification is based on the age of the person in complete years at the time of interview."
+   ],
+   "note": "The age bands on Overview and Customers are shares of all people in the area."
+  },
+  {
+   "id": "median_age",
+   "term": "Median age",
+   "group": "People",
+   "source": "acs",
+   "where": "“Age: Median Age”, page 57",
+   "text": [
+    "The median age is the age that divides the population into two equal-size groups. Half of the population is older than the median age and half is younger. Median age is based on a standard distribution of the population by single years of age and is shown to the nearest tenth of a year."
+   ]
+  },
+  {
+   "id": "hispanic",
+   "term": "Hispanic or Latino",
+   "group": "People",
+   "source": "acs",
+   "where": "“Hispanic or Latino Origin”, page 85",
+   "text": [
+    "People who identify with the terms “Hispanic,” “Latino,” or “Spanish” are those who classify themselves in one of the specific Hispanic, Latino, or Spanish categories listed on the questionnaire (“Mexican, Mexican Am., or Chicano,” “Puerto Rican,” or “Cuban”) as well as those who indicate that they are “another Hispanic, Latino, or Spanish origin.” People who do not identify with one of the specific origins listed on the questionnaire but indicate that they are “another Hispanic, Latino, or Spanish origin” are those whose origins are from Spain, the Spanish-speaking countries of Central or South America, or another Spanish culture or origin. Origin can be viewed as the heritage, nationality group, lineage, or country of birth of the person or the person’s parents or ancestors before their arrival in the United States. People who identify their origin as Hispanic, Latino, or Spanish may be of any race."
+   ],
+   "note": "Shown as a share of all people."
+  },
+  {
+   "id": "race",
+   "term": "Race and ethnicity groups",
+   "group": "People",
+   "source": "acs",
+   "where": "“Race”, page 124",
+   "text": [
+    "The U.S. Census Bureau collects race data in accordance with guidelines provided by the U.S. Office of Management and Budget (OMB), and these data are based on self-identification. The racial categories included in the census questionnaire generally reflect a social definition of race recognized in this country and not an attempt to define race biologically, anthropologically, or genetically.",
+    "People who identify their origin as Hispanic, Latino, or Spanish may be of any race."
+   ],
+   "note": "Overview counts Hispanic or Latino people as one group and leaves them out of the race groups, so nobody is counted twice. “Other / Two or more” adds the last two groups below.",
+   "parts": [
+    {
+     "name": "White",
+     "text": "A person having origins in any of the original peoples of Europe, the Middle East, or North Africa. It includes people who indicate their race as “White” or report responses such as German, Irish, English, Italian, Lebanese, and Egyptian. The category also includes groups such as Polish, French, Iranian, Slavic, Cajun, Chaldean, etc."
+    },
+    {
+     "name": "Black or African American",
+     "text": "A person having origins in any of the Black racial groups of Africa. It includes people who indicate their race as “Black or African American” or report responses such as African American, Jamaican, Haitian, Nigerian, Ethiopian, or Somali. The category also includes groups such as Ghanaian, South African, Barbadian, Kenyan, Liberian, Bahamian, etc."
+    },
+    {
+     "name": "American Indian or Alaska Native",
+     "text": "A person having origins in any of the original peoples of North and South America (including Central America) and who maintains tribal affiliation or community attachment."
+    },
+    {
+     "name": "Asian",
+     "text": "A person having origins in any of the original peoples of the Far East, Southeast Asia, or the Indian subcontinent including, for example, India, China, the Philippine Islands, Japan, Korea, or Vietnam. It includes people who indicate their race as “Asian Indian,” “Chinese,” “Filipino,” “Korean,” “Japanese,” “Vietnamese,” and “Other Asian” or provide other detailed Asian responses such as Pakistani, Cambodian, Hmong, Thai, Bengali, Mien, etc."
+    },
+    {
+     "name": "Native Hawaiian or Other Pacific Islander",
+     "text": "A person having origins in any of the original peoples of Hawaii, Guam, Samoa, or other Pacific Islands. It includes people who indicate their race as “Native Hawaiian,” “Chamorro,” “Samoan,” and “Other Pacific Islander” or provide other detailed Pacific Islander responses such as Palauan, Tahitian, Chuukese, Pohnpeian, Saipanese, Yapese, etc."
+    },
+    {
+     "name": "Some Other Race",
+     "text": "Includes all other responses not included in the “White,” “Black or African American,” “American Indian or Alaska Native,” “Asian,” and “Native Hawaiian or Other Pacific Islander” race categories described above. Respondents reporting entries such as multiracial, mixed, interracial, or a Hispanic, Latino, or Spanish group (for example, Mexican, Puerto Rican, Cuban, or Spanish) in response to the race question are included in this category."
+    },
+    {
+     "name": "Two or More Races",
+     "text": "People may choose to provide two or more races either by checking two or more race response check boxes, by providing multiple responses, or by some combination of check boxes and other responses."
+    }
+   ]
+  },
+  {
+   "id": "non_english",
+   "term": "Speak a language other than English",
+   "group": "People",
+   "source": "acs",
+   "where": "“Language Spoken at Home”, page 110",
+   "text": [
+    "These questions were asked only of persons 5 years of age and older. Instructions mailed with the ACS questionnaire instructed respondents to mark “Yes” on question 14a if they sometimes or always spoke a language other than English at home, and “No” if the person speaks only English, or if a non-English language is spoken only at school, or is limited to a few expressions or slang."
+   ],
+   "note": "Shown as a share of people aged 5 and over."
+  },
+  {
+   "id": "uninsured",
+   "term": "No health insurance",
+   "group": "People",
+   "source": "acs",
+   "where": "“Health Insurance Coverage”, page 82",
+   "text": [
+    "Plans that provide insurance only for specific conditions or situations such as cancer and long-term care policies are not considered comprehensive health coverage. Likewise, other types of insurance like dental, vision, life, and disability insurance are not considered comprehensive health insurance coverage.",
+    "People who had no reported health coverage, or those whose only health coverage was Indian Health Service, were considered uninsured."
+   ],
+   "note": "Shown as a share of civilians who do not live in institutions."
+  },
+  {
+   "id": "households",
+   "term": "Households",
+   "group": "Households",
+   "source": "acs",
+   "where": "“Household Type and Relationship: Household”, page 87",
+   "text": [
+    "A household includes all the people who occupy a housing unit. (People not living in households are classified as living in group quarters.) A housing unit is a house, an apartment, a mobile home, a group of rooms, or a single room that is occupied (or if vacant, is intended for occupancy) as separate living quarters. Separate living quarters are those in which the occupants live separately from any other people in the building and which have direct access from the outside of the building or through a common hall. The occupants may be a single family, one person living alone, two or more families living together, or any other group of related or unrelated people who share living arrangements."
+   ]
+  },
+  {
+   "id": "householder",
+   "term": "Householder",
+   "group": "Households",
+   "source": "acs",
+   "where": "“Household Type and Relationship: Householder”, page 88",
+   "text": [
+    "One person in each household is designated as the householder."
+   ],
+   "note": "Profiles matches customers by the age of this person."
+  },
+  {
+   "id": "avg_hh_size",
+   "term": "Average household size",
+   "group": "Households",
+   "source": "acs",
+   "where": "“Household Type and Relationship: Average Household Size”, page 88",
+   "text": [
+    "A measure obtained by dividing the number of people in households by the number of households."
+   ]
+  },
+  {
+   "id": "broadband",
+   "term": "Households with broadband",
+   "group": "Households",
+   "source": "acs",
+   "where": "“Computer and Internet Use”, page 14",
+   "text": [
+    "Yes, by paying a cell phone company or Internet service provider – This category includes housing units where someone pays to access the internet through a service such as a data plan for a smartphone; a broadband internet service such as cable, fiber optic or DSL; satellite; dial-up; or other type of service. This will normally refer to a service that someone is billed for directly for internet alone or sometimes as part of a bundle.",
+    "Respondents select a checkbox for “Yes” or “No” for each of five types of service: a.) cellular data plan for a smartphone or other mobile device, b.) broadband (high speed) Internet service such as cable, fiber optic, or DSL, c.) satellite, d.) dial-up or e.) some other service."
+   ],
+   "note": "Counts households with a paid internet plan of any type except dial-up. That includes a phone data plan on its own."
+  },
+  {
+   "id": "income",
+   "term": "Household income",
+   "group": "Income",
+   "source": "acs",
+   "where": "“Income in the Past 12 Months: Income of Households”, page 96",
+   "text": [
+    "This includes the income of the householder and all other individuals 15 years old and over in the household, whether they are related to the householder or not.",
+    "“Total income” is the sum of the amounts reported separately for wage or salary income; net self-employment income; interest, dividends, or net rental or royalty income or income from estates and trusts; Social Security or Railroad Retirement income; Supplemental Security Income (SSI); public assistance or welfare payments; retirement, survivor, or disability pensions; and all other income.",
+    "Receipts from the following sources are not included as income: capital gains, money received from the sale of property (unless the recipient was engaged in the business of selling such property); the value of income “in kind” from food stamps, public housing subsidies, medical care, employer contributions for individuals, etc.; withdrawal of bank deposits; money borrowed; tax refunds; exchange of money between relatives living in the same household; gifts and lump-sum inheritances, insurance payments, and other types of lump-sum receipts."
+   ],
+   "note": "The income bands on Overview, Customers and Profiles use this definition, before taxes."
+  },
+  {
+   "id": "median_hh_income",
+   "term": "Median household income",
+   "group": "Income",
+   "source": "acs",
+   "where": "“Income in the Past 12 Months: Median Income”, page 96",
+   "text": [
+    "The median divides the income distribution into two equal parts: one-half of the cases falling below the median income and one-half above the median. For households and families, the median income is based on the distribution of the total number of households and families including those with no income."
+   ]
+  },
+  {
+   "id": "per_capita_income",
+   "term": "Per capita income",
+   "group": "Income",
+   "source": "acs",
+   "where": "“Income in the Past 12 Months: Per Capita Income”, page 98",
+   "text": [
+    "Per capita income is the mean income computed for every man, woman, and child in a particular group including those living in group quarters. It is derived by dividing the aggregate income of a particular group by the total population in that group."
+   ],
+   "note": "Different from the BEA “per capita personal income” on Trends, which also counts items such as employer benefits and Medicare."
+  },
+  {
+   "id": "poverty_rate",
+   "term": "People below poverty line",
+   "group": "Income",
+   "source": "acs",
+   "where": "“Poverty Status in the Past 12 Months”, page 121",
+   "text": [
+    "The Census Bureau uses a set of dollar value thresholds that vary by family size and composition to determine who is in poverty. Further, poverty thresholds for people living alone or with nonrelatives (unrelated individuals) vary by age (under 65 years or 65 years and older). The poverty thresholds for two-person families also vary by the age of the householder. If a family’s total income is less than the dollar value of the appropriate threshold, then that family and every individual in it are considered to be in poverty. Similarly, if an unrelated individual’s total income is less than the appropriate threshold, then that individual is considered to be in poverty."
+   ],
+   "note": "Shown as a share of people whose poverty status is known."
+  },
+  {
+   "id": "unemployment_rate",
+   "term": "Unemployment rate (ACS)",
+   "group": "Work",
+   "source": "acs",
+   "where": "“Employment Status: Unemployment Rate”, page 74",
+   "text": [
+    "The unemployment rate represents the number of unemployed people as a percentage of the civilian labor force."
+   ],
+   "note": "A five-year average from the Census survey. The monthly rate on Trends comes from BLS, so the two differ."
+  },
+  {
+   "id": "work_from_home",
+   "term": "Work from home",
+   "group": "Work",
+   "source": "acs",
+   "where": "“Journey to Work: Means of Transportation to Work”, page 106",
+   "text": [
+    "Means of transportation to work refers to the principal mode of travel or type of conveyance that the worker usually used to get from home to work during the reference week. People who used different means of transportation on different days of the week were asked to specify the one they used most often, that is, the greatest number of days."
+   ],
+   "note": "The share of workers whose usual answer to this question was that they worked from home."
+  },
+  {
+   "id": "commute_minutes",
+   "term": "Mean commute (minutes)",
+   "group": "Work",
+   "source": "acs",
+   "where": "“Journey to Work: Mean Travel Time to Work”, page 108",
+   "text": [
+    "Mean travel time to work (in minutes) is the average travel time that workers usually took to get from home to work (one way) during the reference week. This measure is obtained by dividing the total number of minutes taken to get from home to work (the aggregate travel time) by the number of workers 16 years old and over who did not work at home. The travel time includes time spent waiting for public transportation, picking up passengers and carpools, and time spent in other activities related to getting to work."
+   ]
+  },
+  {
+   "id": "hs_plus",
+   "term": "High school or higher",
+   "group": "Education",
+   "source": "acs",
+   "where": "“Educational Attainment: High School Graduate or Higher”, page 71",
+   "text": [
+    "This category includes people whose highest degree was a high school diploma or its equivalent, people who attended college but did not receive a degree, and people who received an associate’s, bachelor’s, master’s, or professional or doctorate degree. People who reported completing the 12th grade but not receiving a diploma are not included."
+   ],
+   "note": "Shown as a share of people aged 25 and over."
+  },
+  {
+   "id": "bachelors_plus",
+   "term": "Bachelor's degree or higher",
+   "group": "Education",
+   "source": "acs",
+   "where": "“Educational Attainment”, page 71",
+   "text": [
+    "Respondents are classified according to the highest degree or the highest level of school completed.",
+    "Master’s degrees include the traditional MA and MS degrees and field-specific degrees, such as MSW, MEd, MBA, MLS, and MEng. Professional school degrees may include those in medicine, dentistry, chiropractic, optometry, osteopathic medicine, pharmacy, podiatry, veterinary medicine, law, and theology."
+   ],
+   "note": "People aged 25 and over whose highest degree is a bachelor's, master's, professional or doctorate degree."
+  },
+  {
+   "id": "housing_units",
+   "term": "Housing units",
+   "group": "Housing",
+   "source": "acs",
+   "where": "“Living Quarters: Housing Unit”, page 7",
+   "text": [
+    "A housing unit may be a house, an apartment, a mobile home, a group of rooms or a single room that is occupied (or, if vacant, intended for occupancy) as separate living quarters. Separate living quarters are those in which the occupants live separately from any other individuals in the building and which have direct access from outside the building or through a common hall."
+   ]
+  },
+  {
+   "id": "owner_occupied",
+   "term": "Owner-occupied homes",
+   "group": "Housing",
+   "source": "acs",
+   "where": "“Tenure: Owner-Occupied”, page 44",
+   "text": [
+    "A housing unit is owner-occupied if the owner or co-owner lives in the unit, even if it is mortgaged or not fully paid for."
+   ],
+   "note": "Shown as a share of occupied homes, not of all homes."
+  },
+  {
+   "id": "vacancy_rate",
+   "term": "Vacant housing units",
+   "group": "Housing",
+   "source": "acs",
+   "where": "“Living Quarters: Vacant Housing Unit”, page 8",
+   "text": [
+    "A housing unit is vacant if no one is living in it at the time of interview. Units occupied at the time of interview entirely by persons who are staying two months or less and who have a more permanent residence elsewhere are considered to be temporarily occupied and are classified as “vacant.”"
+   ],
+   "note": "Shown as a share of all housing units. It includes second homes and homes waiting for a buyer or tenant."
+  },
+  {
+   "id": "median_home_value",
+   "term": "Median home value",
+   "group": "Housing",
+   "source": "acs",
+   "where": "“Value”, page 50",
+   "text": [
+    "Value is the respondent's estimate of how much the property (house and lot, mobile home and lot (if lot owned), or condominium unit) would sell for if it were for sale.",
+    "The median divides the value distribution into two equal parts: one-half of the cases falling below the median value of the property (house and lot, mobile home and lot (if lot owned), or condominium unit) and one-half above the median."
+   ]
+  },
+  {
+   "id": "median_rent",
+   "term": "Median gross rent",
+   "group": "Housing",
+   "source": "acs",
+   "where": "“Gross Rent”, page 19",
+   "text": [
+    "Gross rent is the contract rent plus the estimated average monthly cost of utilities (electricity, gas, and water and sewer) and fuels (oil, coal, kerosene, wood, etc.) if these are paid by the renter (or paid for the renter by someone else).",
+    "Median gross rent divides the gross rent distribution into two equal parts: one-half of the cases falling below the median gross rent and one-half above the median."
+   ]
+  },
+  {
+   "id": "estab",
+   "term": "Establishments",
+   "group": "Businesses",
+   "source": "cbp",
+   "where": "“Establishment”",
+   "text": [
+    "An establishment is a single physical location at which business is conducted or services or industrial operations are performed. It is not necessarily identical with a company or enterprise, which may consist of one or more establishments.",
+    "Establishment counts represent the number of locations with paid employees any time during the year."
+   ],
+   "note": "The app calls these businesses or competitors. A chain with five shops counts five times."
+  },
+  {
+   "id": "emp",
+   "term": "Employees",
+   "group": "Businesses",
+   "source": "cbp",
+   "where": "“Employment”",
+   "text": [
+    "Paid employment consists of full- and part-time employees, including salaried officers and executives of corporations, who are on the payroll in the pay period including March 12. Included are employees on paid sick leave, holidays, and vacations; not included are sole proprietors and partners of unincorporated businesses."
+   ]
+  },
+  {
+   "id": "payroll",
+   "term": "Annual payroll",
+   "group": "Businesses",
+   "source": "cbp",
+   "where": "“Payroll”",
+   "text": [
+    "Payroll includes all forms of compensation, such as salaries, wages, commissions, dismissal pay, bonuses, vacation allowances, sick-leave pay, and employee contributions to qualified pension plans paid during the year to all employees.",
+    "Payroll is reported before deductions for social security, income tax, insurance, union dues, etc."
+   ],
+   "note": "Average pay in the app is annual payroll divided by employees, so part-time staff pull it down."
+  },
+  {
+   "id": "empszes",
+   "term": "Size classes",
+   "group": "Businesses",
+   "source": "cbp",
+   "where": "“Employment Size Class”",
+   "text": [
+    "Numbers of establishments by employment size class is determined by paid employment in the mid-March pay period.",
+    "The \"<5\" size group (formerly \"1 to 4\") includes establishments that did not report any paid employees in the mid-March pay period but paid wages to at least one employee at some time during the year."
+   ],
+   "note": "The app labels the smallest group 1-4."
+  },
+  {
+   "id": "nonemployer",
+   "term": "Businesses with no employees",
+   "group": "Businesses",
+   "source": "nes",
+   "where": "“Nonemployer”",
+   "text": [
+    "A nonemployer business is one that has no paid employees, has annual business receipts of $1,000 or more ($1 or more in the Construction industry), and is subject to federal income taxes."
+   ]
+  },
+  {
+   "id": "receipts",
+   "term": "Receipts",
+   "group": "Businesses",
+   "source": "nes",
+   "where": "“Receipts”",
+   "text": [
+    "Includes gross receipts, sales, commissions, and income from trades and businesses, as reported on annual business income tax returns."
+   ],
+   "note": "Shown for businesses with no employees."
+  },
+  {
+   "id": "naics",
+   "term": "NAICS industry",
+   "group": "Businesses",
+   "source": "cbp",
+   "where": "“North American Industry Classification System (NAICS)”",
+   "text": [
+    "NAICS is the standard used by Federal statistical agencies in classifying business establishments for the purpose of collecting, analyzing, and publishing statistical data related to the U.S. business economy. This system is used by the United States, Canada and Mexico."
+   ],
+   "note": "The Industries page has the official description of each one."
+  }
+ ]
+}

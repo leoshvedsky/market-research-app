@@ -1,6 +1,6 @@
 // Trends: how the local economy has moved (BLS unemployment, BEA income, FRED series),
 // how household spending has grown (BLS), how consumers feel (sentiment) and what they search for (Google Trends).
-import { api, card, downloadCSV, fmt, h, loading, store, table } from "../util.js";
+import { api, card, defineLink, downloadCSV, fmt, h, loading, store, table } from "../util.js";
 import { groupedBars, lineChart } from "../charts.js";
 import { parseTrendsCSV } from "../trendscsv.js";
 
@@ -43,12 +43,14 @@ async function spend(box) {
     h("option", { value: "real_", selected: store.get("trendBasis", "") === "real_" }, `After inflation (${d.end} dollars)`));
   const cagrOut = h("div", { class: "stat-big" }), note = h("p", { class: "muted small" });
   const lineEl = h("div", { class: "chart" }), yearEl = h("div", { class: "chart short" }), rankEl = h("div", { class: "chart", style: "height:640px" });
+  const define = h("span", {});
   const rankSub = h("span", { class: "muted small" });
 
   const draw = () => {
     const r = d.rows.find((x) => x.code === pick.value), pre = basis.value;
     store.set("trendGood", r.code); store.set("trendBasis", pre);
     const first = r.points[0], last = r.points.at(-1), key = pre ? "real" : "value";
+    define.replaceChildren(defineLink(`bls:${r.code}`));
     cagrOut.textContent = `${signed(r[`${pre}cagr_pct`])} a year`;
     note.textContent = `Compound annual growth rate (CAGR), ${r.from_year} to ${r.to_year}${pre ? ", after inflation" : ""}. `
       + `Average household spending went from ${fmt(first[key], "money")} to ${fmt(last[key], "money")}, ${signed(r[`${pre}growth_pct`])} in total. `
@@ -81,7 +83,7 @@ async function spend(box) {
 
   box.replaceChildren(head,
     h("p", { class: "muted small" }, "US averages per household, not figures for the selected area. BLS does not publish spending for states or counties."),
-    h("div", { class: "toolbar" }, pick, basis),
+    h("div", { class: "toolbar" }, pick, basis, define),
     h("div", { class: "grid cols-2" },
       card("Spending per year", "US average per household", cagrOut, note, lineEl, h("h3", {}, "Change from the year before"), yearEl),
       h("div", { class: "card" }, h("div", { class: "card-head" }, h("h3", {}, "Which categories grew or shrank?"), rankSub), rankEl,
@@ -236,7 +238,7 @@ async function fred(box, params, keys) {
     el.replaceChildren(loading());
     try {
       const s = await api("/api/trends/fred", { series_id: id });
-      title.textContent = `${s.title} (${s.units}, ${s.frequency})`;
+      title.replaceChildren(`${s.title} (${s.units}, ${s.frequency}) `, defineLink(`fred:${s.id}`));
       el.replaceChildren();
       lineChart(el, [{ name: s.id, points: s.points }]);
     } catch (e) {

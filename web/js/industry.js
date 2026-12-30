@@ -1,6 +1,6 @@
 // Industry filter: drill down the NAICS hierarchy
 // Sector (2) > Subsector (3) > Industry group (4) > Industry (5) > National industry (6).
-import { api, h } from "./util.js";
+import { api, defineLink, h } from "./util.js";
 
 // The app opens on the closest official match to direct-to-consumer luggage.
 export const DEFAULT_NAICS = "448320";
@@ -92,7 +92,7 @@ export async function renderIndustryBar(el, current, onChange) {
 
   el.replaceChildren(
     h("div", { class: "ind-head" }, h("strong", {}, "Type of business"),
-      h("span", { class: "muted small" }, `NAICS ${current}: ${labelOf[current] || ""}`)),
+      h("span", { class: "muted small" }, `NAICS ${current}: ${labelOf[current] || ""}`), defineLink(`industry:${current}`)),
     h("div", { class: "ind-row" }, selects, h("label", { class: "ind-step" }, h("span", { class: "muted small" }, "Or search"), search), datalist,
       h("label", { class: "ind-step" }, h("span", { class: "muted small" }, "Shortcuts"), presets)),
     NOTES[current] ? h("p", { class: "muted small ind-note" }, NOTES[current]) : "");

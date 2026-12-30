@@ -1,5 +1,5 @@
 // Map & rankings: one measure across every state, or every county in a state.
-import { api, card, downloadCSV, fmt, h, loading, store, table } from "../util.js";
+import { api, card, defineLink, downloadCSV, fmt, h, loading, store, table } from "../util.js";
 import { choropleth } from "../charts.js";
 import { scopeName, statesOf } from "../markets.js";
 
@@ -26,7 +26,8 @@ export default async function mapView(view, { state, markets }) {
   const mapEl = h("div", { class: "chart map" });
   const tableBox = h("div", {});
   const csvBtn = h("button", {}, "Download CSV");
-  view.append(h("div", { class: "toolbar" }, source, metric, scope),
+  const define = h("span", {});
+  view.append(h("div", { class: "toolbar" }, source, metric, scope, define),
     h("div", { class: "grid cols-2" },
       card("Map", "Darker = higher", mapEl),
       h("div", { class: "card" }, h("div", { class: "card-head" }, h("h3", {}, "Rankings"), csvBtn), tableBox)));
@@ -35,6 +36,7 @@ export default async function mapView(view, { state, markets }) {
     const p = { source: source.value, metric: metric.value, scope: scope.value };
     if (p.source === "bea") { p.scope = "county"; scope.value = "county"; }
     metric.classList.toggle("hidden", p.source !== "acs");
+    define.replaceChildren(p.source === "acs" ? defineLink(`census:${p.metric}`) : "");
     store.set("map", p);
     mapEl.replaceChildren(loading()); tableBox.replaceChildren();
     try {

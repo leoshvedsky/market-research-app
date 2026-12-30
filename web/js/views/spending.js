@@ -1,6 +1,6 @@
 // Spending: what US households spend by category and income (BLS), plus national retail sales.
 // Published averages only. Market size within an area is on the Profiles tab.
-import { api, card, downloadCSV, fmt, h, loading, store, table } from "../util.js";
+import { api, card, defineLink, downloadCSV, fmt, h, loading, store, table } from "../util.js";
 import { groupedBars, lineChart } from "../charts.js";
 
 const REGION = 1, US = 2; // series colors: regional benchmark, US benchmark
@@ -56,7 +56,7 @@ async function householdSpending(box, params) {
   const drawIncome = () => {
     const r = d.rows.find((x) => x.code === pick.value);
     store.set("spendGood", r.code);
-    pickOut.textContent = `Households earning $200k or more spend ${fmt(r.top_ratio)} times the US average of ${fmt(r.us, "money")}.`;
+    pickOut.replaceChildren(`Households earning $200k or more spend ${fmt(r.top_ratio)} times the US average of ${fmt(r.us, "money")}. `, defineLink(`bls:${r.code}`));
     groupedBars(incEl, d.brackets, [{ name: r.label, values: r.by_bracket, color: US }], { kind: "money" });
   };
   pick.addEventListener("change", drawIncome);

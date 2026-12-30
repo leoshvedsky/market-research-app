@@ -115,6 +115,16 @@ export function card(title, subtitle, ...body) {
     ...body);
 }
 
+/** Link to a glossary entry, such as "bls:FOOTWEAR" or "industry:448320". Back returns to the page you left. */
+export function defineLink(term, text = "Definition") {
+  return h("a", { href: "#", class: "small define", onclick: (e) => {
+    e.preventDefault();
+    const p = new URLSearchParams(location.hash.slice(1));
+    p.set("tab", "glossary"); p.set("term", term);
+    location.hash = p.toString();
+  } }, text);
+}
+
 export function cssVar(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }

@@ -68,7 +68,8 @@ def year_over_year(points: list[dict[str, Any]]) -> dict[str, Any]:
             "yoy_pct": 100 * (last["value"] / before - 1) if before else None}
 
 
-async def series(series_id: str, start: str = "2010-01-01") -> dict[str, Any]:
+async def _meta(series_id: str) -> tuple[str, dict[str, Any]]:
+    """The checked series ID and FRED's record for it (title, units, frequency, notes)."""
     if not settings.fred_key:
         raise UpstreamError("FRED", "FRED needs a free API key. Add FRED_API_KEY to .env.", 401)
     sid = series_id.strip().upper()
@@ -76,10 +77,22 @@ async def series(series_id: str, start: str = "2010-01-01") -> dict[str, Any]:
         raise UpstreamError("FRED", "That does not look like a FRED series ID.", 400)
     meta = await get_json("FRED", f"{BASE}/series", {"series_id": sid, "file_type": "json"},
                           secret={"api_key": settings.fred_key})
+    return sid, (meta.get("seriess") or [{}])[0]
+
+
+async def describe(series_id: str) -> dict[str, Any]:
+    """What a series measures, from the notes FRED publishes with it."""
+    sid, info = await _meta(series_id)
+    return {"id": sid, "title": info.get("title", sid), "units": info.get("units", ""),
+            "frequency": info.get("frequency", ""), "seasonal": info.get("seasonal_adjustment", ""),
+            "notes": [p.strip() for p in (info.get("notes") or "").replace("\r", "").split("\n") if p.strip()]}
+
+
+async def series(series_id: str, start: str = "2010-01-01") -> dict[str, Any]:
+    sid, info = await _meta(series_id)
     obs = await get_json("FRED", f"{BASE}/series/observations",
                          {"series_id": sid, "file_type": "json", "observation_start": start},
                          secret={"api_key": settings.fred_key})
-    info = (meta.get("seriess") or [{}])[0]
     points = []
     for o in obs.get("observations", []):
         try:

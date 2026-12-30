@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import ROOT, settings
 from .geo import STATES, Area
 from .http import UpstreamError, cache, client, close_client
-from .sources import bea, bls, census, fred, profiles
+from .sources import bea, bls, census, fred, glossary, profiles
 from .sources import spending as cex
 
 WEB = ROOT / "web"
@@ -293,6 +293,38 @@ async def profiles_overlay(ages: str, incomes: str, level: str = "county",
 async def profiles_neighborhoods(ages: str, incomes: str, state: str, county: str) -> dict[str, Any]:
     """The same matching households split by neighborhood group, from block groups."""
     return await profiles.neighborhoods(Area("county", state, county), *_profile_choice(ages, incomes))
+
+
+# --------------------------------------------------------------------------- glossary
+@app.get("/api/glossary")
+async def glossary_terms() -> dict[str, Any]:
+    """BLS and Census definitions of the categories in the app, with their sources."""
+    return glossary.terms()
+
+
+@app.get("/api/glossary/industries")
+async def glossary_industries(q: str = "") -> dict[str, Any]:
+    """Search the NAICS descriptions, or list the sectors when there is no query."""
+    if q.strip():
+        return glossary.search_industries(q)
+    rows = glossary.sectors()
+    return {"total": len(rows), "rows": rows}
+
+
+@app.get("/api/glossary/industry")
+async def glossary_industry(code: str) -> dict[str, Any]:
+    return glossary.industry(code)
+
+
+@app.get("/api/glossary/fred")
+async def glossary_fred(level: str = "us", state: Optional[str] = None, county: Optional[str] = None,
+                        zip: Optional[str] = Query(None, alias="zip")) -> dict[str, Any]:
+    return await glossary.fred_terms(area_from(level, state, county, zip))
+
+
+@app.get("/api/glossary/fred/series")
+async def glossary_fred_series(series_id: str) -> dict[str, Any]:
+    return await glossary.fred_series(series_id)
 
 
 # --------------------------------------------------------------------------- assets + UI
