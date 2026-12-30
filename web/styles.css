@@ -264,6 +264,8 @@ label.fit-row:has(input:checked) { background: color-mix(in srgb, var(--accent) 
 .gloss-entry.found { border-color: var(--accent); }
 .gloss-entry:focus { outline: none; }
 .gloss-note { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; }
+.gloss-note ul { margin: 4px 0 0; }
+div.gloss-note { margin: 8px 0; }
 .gloss-parts dt { font-weight: 600; margin-top: 8px; }
 .gloss-parts dd { margin: 0; }
 .gloss-group { margin: 20px 0 8px; }

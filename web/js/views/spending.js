@@ -1,5 +1,6 @@
 // Spending: what US households spend by category and income (BLS), plus national retail sales.
 // Published averages only. Market size within an area is on the Profiles tab.
+import { priceLine } from "../prices.js";
 import { api, card, defineLink, downloadCSV, fmt, h, loading, store, table } from "../util.js";
 import { groupedBars, lineChart } from "../charts.js";
 import { overlay } from "../markets.js";
@@ -27,7 +28,7 @@ async function householdSpending(box, params, profile) {
   const saved = store.get("spendGood", "430130");
   const pick = h("select", { "aria-label": "Spending category" }, d.rows.map((r) =>
     h("option", { value: r.code, selected: r.code === saved }, r.label)));
-  const pickOut = h("p", { class: "muted small" });
+  const pickOut = h("p", { class: "muted small" }), priceOut = h("p", { class: "muted small" });
   const cols = [
     { key: "name", label: "Category" }, { key: "us", label: "US average", kind: "money" },
     ...(d.region ? [{ key: "region", label: `${d.region} average`, kind: "money" }] : []),
@@ -35,6 +36,7 @@ async function householdSpending(box, params, profile) {
     { key: "top_income", label: "Households at $200k+", kind: "money" },
     { key: "top_ratio", label: "$200k+ vs average (times)", kind: "num" },
     { key: "us_change_pct", label: `US change from ${d.year - 1}`, kind: "pct" },
+    { key: "price_change_pct", label: `Its prices, change from ${d.year - 1}`, kind: "pct" },
   ];
   d.rows.forEach((r) => { r.yours = goods?.[r.code] == null || r.us == null ? null : goods[r.code] * r.us; });
   const rows = d.rows.map((r) => ({ ...r, name: r.part_of && r.part_of !== "TOTALEXP" ? `– ${r.label}` : r.label }));
@@ -44,11 +46,12 @@ async function householdSpending(box, params, profile) {
       "To count the households you could sell to here, use the Profiles tab."),
     h("div", { class: "grid cols-2" },
       card("Spending by category", "$ per household per year; food is only in the table below", barsEl),
-      card("Who spends it?", "US $ per household, by household income", h("div", { class: "toolbar", style: "margin-bottom:4px" }, pick), pickOut, incEl)),
+      card("Who spends it?", "US $ per household, by household income", h("div", { class: "toolbar", style: "margin-bottom:4px" }, pick), pickOut, incEl, priceOut)),
     h("div", { class: "card", style: "margin-top:16px" },
       h("div", { class: "card-head" }, h("h3", {}, "All categories"),
         h("button", { onclick: () => downloadCSV(`us-household-spending-${d.year}.csv`, d.rows,
           [{ key: "label", label: "Category" }, ...cols.slice(1)]) }, "Download CSV")),
+      h("p", { class: "muted small" }, `Prices come from the closest national CPI index for each category; prices overall rose ${fmt(d.overall_price_change_pct, "pct")}. Some indexes fit loosely: pick a category above, or see Trends, for which one is used.`),
       table(rows, cols),
       h("p", { class: "muted small" }, "Lines starting with a dash are part of a broader line above them, so do not add them twice.", goods ? " “Your income ranges” averages the BLS figures for the incomes in your filters, weighted by how many matching US households are in each range. It is national, and it does not show how spending differs by age." : "")));
 
@@ -62,6 +65,7 @@ async function householdSpending(box, params, profile) {
     store.set("spendGood", r.code);
     pickOut.replaceChildren(`Households earning $200k or more spend ${fmt(r.top_ratio)} times the US average of ${fmt(r.us, "money")}. `, r.yours == null ? "" : `The income ranges in your filters average ${fmt(r.yours, "money")}. `, defineLink(`bls:${r.code}`));
     groupedBars(incEl, d.brackets, [{ name: r.label, values: r.by_bracket, color: US }], { kind: "money" });
+    priceOut.replaceChildren(`Its prices changed ${fmt(r.price_change_pct, "pct")} from ${d.year - 1}, against ${fmt(d.overall_price_change_pct, "pct")} overall. `, ...priceLine(r.price).filter(Boolean));
   };
   pick.addEventListener("change", drawIncome);
   drawIncome();

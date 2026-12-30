@@ -1,9 +1,10 @@
 // Glossary: official definitions of every category in the app, one page per kind of data.
-// `term` in the address opens a page or an entry: "bls", "census:median_rent", "industry:448320", "fred:UMCSENT".
+// `term` in the address opens a page or an entry: "bls", "cpi:SEGE", "census:median_rent", "industry:448320", "fred:UMCSENT".
+import { FIT } from "../prices.js";
 import { api, errorBox, h, loading } from "../util.js";
 
 const PAGES = [
-  ["bls", "Spending and jobs", "BLS"], ["census", "People, homes and businesses", "Census"],
+  ["bls", "Spending and jobs", "BLS"], ["cpi", "Prices", "BLS, CPI"], ["census", "People, homes and businesses", "Census"],
   ["industry", "Industries", "Census, NAICS"], ["fred", "Economic series", "FRED"],
 ];
 const NAICS_REF = /((?:Industry Group|Industries|Industry|Subsector|Sector) )(\d\d-\d\d|\d{2,6})/;
@@ -24,7 +25,7 @@ export default async function glossary(view, { state, params, setTerm }) {
       search),
     body);
 
-  const show = () => ({ bls: termPage, census: termPage, industry: industryPage, fred: fredPage })[page](body, { page, id, go, state, params, setTerm });
+  const show = () => ({ bls: termPage, cpi: termPage, census: termPage, industry: industryPage, fred: fredPage })[page](body, { page, id, go, state, params, setTerm });
   let timer = null;
   search.addEventListener("input", () => {
     clearTimeout(timer);
@@ -70,16 +71,31 @@ function focusEntry(key) {
 
 const byGroup = (items) => [...items.reduce((m, i) => m.set(i.group, [...(m.get(i.group) || []), i]), new Map())];
 
-async function termPage(body, { page, id, setTerm }) {
+/** Spending line -> its CPI index, and CPI index -> the spending lines that use it. */
+function priceLinks(page, t, map, go) {
+  const link = (term, text) => h("button", { type: "button", class: "link", onclick: () => go(term) }, text);
+  if (page === "bls") {
+    const m = map.find((x) => x.line === t.id);
+    return m ? h("p", { class: "gloss-note small" }, h("strong", {}, "Price index: "), link(`cpi:${m.code}`, `${m.title} (${m.code})`), `. ${FIT[m.fit]}. ${m.note}`) : null;
+  }
+  const used = map.filter((x) => x.code === t.id);
+  return page === "cpi" && used.length ? h("div", { class: "gloss-note small" }, h("strong", {}, "In this app, used for: "),
+    h("ul", {}, used.map((m) => h("li", {}, link(`bls:${m.line}`, m.label), `. ${FIT[m.fit]}. ${m.note}`)))) : null;
+}
+
+async function termPage(body, { page, id, go, setTerm }) {
   const d = await api("/api/glossary");
   const items = d[page].map((t) => ({ key: t.id, title: t.term, group: t.group, el: entry(t.id, t.term,
     paragraphs(t.text),
     t.note ? appNote(t.note) : null,
     t.parts ? h("dl", { class: "gloss-parts" }, t.parts.map((p) => [h("dt", {}, p.name), h("dd", {}, p.text)])) : null,
+    t.covers ? [h("p", { class: "small" }, "Made up of these published indexes:"), h("ul", {}, t.covers.map((c) => h("li", {}, c)))] : null,
+    priceLinks(page, t, d.price_map, go),
     t.source ? h("p", { class: "muted small" }, `From the ${d.sources[t.source].name}: ${t.where}`) : null) }));
-  const used = [...new Set(d[page].map((t) => t.source).filter(Boolean))];
+  const used = [...new Set(d[page].map((t) => t.source).filter(Boolean)), ...(page === "census" ? [] : ["cpi_map"])];
   body.replaceChildren(
     h("p", { class: "muted small" }, "Definitions are quoted word for word, sometimes shortened to the sentences that define the term. Lines marked “In this app” are this app's own remarks."),
+    page === "cpi" ? h("p", { class: "muted small" }, "The Consumer Price Index (CPI) measures how prices change. These are the national indexes this app uses to separate price changes from changes in how much households buy. BLS matches single items between its spending survey and the CPI; the choice of one index for each spending line is this app's. The figures for how much an index covers are this app's count, from that match and 2025 spending.") : null,
     withIndex(byGroup(items), setTerm, page),
     bibliography(used.map((k) => [`${d.sources[k].title} Retrieved ${d.retrieved}.`, d.sources[k].url])));
   if (id) focusEntry(id);
@@ -160,15 +176,16 @@ async function results(body, q, go, current) {
   if (!current()) return; // a newer search is running
   const words = q.toLowerCase().split(/\s+/);
   const find = (page) => d[page].map((t) => {
-    const all = [t.term, t.note, ...t.text, ...(t.parts || []).flatMap((p) => [p.name, p.text])].join(" ").toLowerCase();
+    const all = [t.term, t.note, ...t.text, ...(t.covers || []), ...(t.parts || []).flatMap((p) => [p.name, p.text])].join(" ").toLowerCase();
     return { t, rank: words.every((w) => t.term.toLowerCase().includes(w)) ? 0 : words.every((w) => all.includes(w)) ? 1 : 9 };
   }).filter((x) => x.rank < 9).sort((a, b) => a.rank - b.rank);
   const list = (page) => h("div", { class: "gloss-list" }, find(page).map(({ t }) => h("button", { type: "button", onclick: () => go(`${page}:${t.id}`) }, h("strong", {}, t.term), ` ${t.group}`)));
   const section = (title, rows, el) => (rows ? [h("h2", { class: "gloss-group" }, title), el] : null);
-  const bls = find("bls").length, census = find("census").length;
+  const bls = find("bls").length, cpi = find("cpi").length, census = find("census").length;
   body.replaceChildren(h("div", {},
-    bls + census + ind.total ? null : h("p", {}, `Nothing matches “${q}”. FRED series are not searched here; open the Economic series page for those.`),
+    bls + cpi + census + ind.total ? null : h("p", {}, `Nothing matches “${q}”. FRED series are not searched here; open the Economic series page for those.`),
     section("Spending and jobs", bls, list("bls")),
+    section("Prices", cpi, list("cpi")),
     section("People, homes and businesses", census, list("census")),
     section(ind.total > ind.rows.length ? `Industries, first ${ind.rows.length} of ${ind.total}` : "Industries", ind.total, industryButtons(ind.rows, go))));
 }

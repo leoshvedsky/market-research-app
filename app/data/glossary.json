@@ -36,6 +36,36 @@
    "title": "U.S. Office of Management and Budget. “North American Industry Classification System: United States, 2017.” Hosted by the U.S. Census Bureau.",
    "url": "https://www2.census.gov/library/reference/naics/publications/2017-NAICS-Manual.pdf",
    "name": "2017 NAICS Manual"
+  },
+  "cpi_items": {
+   "agency": "BLS",
+   "title": "U.S. Bureau of Labor Statistics. “Consumer Price Index: Item Aggregation” and “Index Publication Level.”",
+   "url": "https://www.bls.gov/cpi/additional-resources/cpi-item-aggregation.htm",
+   "name": "BLS table of CPI items"
+  },
+  "cpi_eli": {
+   "agency": "BLS",
+   "title": "U.S. Bureau of Labor Statistics. “CPI Handbook of Methods Appendix 2: Content of CPI Entry Level Items.”",
+   "url": "https://www.bls.gov/cpi/additional-resources/entry-level-item-descriptions.htm",
+   "name": "BLS Content of CPI Entry Level Items"
+  },
+  "cpi_rent": {
+   "agency": "BLS",
+   "title": "U.S. Bureau of Labor Statistics. “Measuring Price Change in the CPI: Rent and Rental Equivalence.” Last modified December 1, 2026.",
+   "url": "https://www.bls.gov/cpi/factsheets/owners-equivalent-rent-and-rent.htm",
+   "name": "BLS factsheet on rent"
+  },
+  "cpi_concepts": {
+   "agency": "BLS",
+   "title": "U.S. Bureau of Labor Statistics. “Consumer Price Index: Concepts.” Handbook of Methods. Last modified April 10, 2025.",
+   "url": "https://www.bls.gov/opub/hom/cpi/concepts.htm",
+   "name": "BLS Handbook of Methods, CPI Concepts"
+  },
+  "cpi_map": {
+   "agency": "BLS",
+   "title": "U.S. Bureau of Labor Statistics. “CPI Handbook of Methods Appendix 5: CE UCC to CPI ELI Concordance.”",
+   "url": "https://www.bls.gov/cpi/additional-resources/ce-cpi-concordance.htm",
+   "name": "BLS spending-to-price concordance"
   }
  },
  "bls": [
@@ -923,6 +953,356 @@
     "NAICS is the standard used by Federal statistical agencies in classifying business establishments for the purpose of collecting, analyzing, and publishing statistical data related to the U.S. business economy. This system is used by the United States, Canada and Mexico."
    ],
    "note": "The Industries page has the official description of each one."
+  }
+ ],
+ "cpi": [
+  {
+   "id": "SA0",
+   "term": "All items (SA0)",
+   "group": "All prices",
+   "source": "cpi_concepts",
+   "where": "“Excluded goods and services”",
+   "text": [
+    "Life insurance is also excluded for this reason, although health, household, and vehicle insurance are in scope.",
+    "Gambling losses, fines, cash gifts to individuals or charities, and child support and alimony payments also are out of scope. Interest costs and finance charges are also out-of-scope."
+   ],
+   "covers": [
+    "Food and beverages",
+    "Housing",
+    "Apparel",
+    "Transportation",
+    "Medical care",
+    "Recreation",
+    "Education and communication",
+    "Other goods and services"
+   ],
+   "note": "This is the overall inflation figure used across the app. “This reason” in the first sentence is that BLS treats such items as investment, not consumption."
+  },
+  {
+   "id": "SEGE",
+   "term": "Miscellaneous personal goods (SEGE)",
+   "group": "Other goods and services",
+   "source": "cpi_eli",
+   "where": "rows GE011, GE012 and GE013",
+   "text": [],
+   "parts": [
+    {
+     "name": "Luggage (GE012)",
+     "text": "All types and styles of luggage intended for everyday, occasional, or infrequent usage. Examples of luggage include briefcases, cosmetic cases and suitcases. Excludes: Bags generally dedicated to a specific purpose such as golf bags, camera bags, and tool cases."
+    },
+    {
+     "name": "Stationery, stationery supplies, and giftwrap (GE011)",
+     "text": "Includes all forms of paper, envelopes, and stationery, in sets, or separately. Paper includes filler/loose-leaf paper, printer paper, index cards, and self-stick notes. Also includes gift supplies such as wrapping paper, bows, gift bags, and greeting cards."
+    },
+    {
+     "name": "Infants' equipment (GE013)",
+     "text": "Includes most items of infants' equipment, such as strollers, bottles, nipples, dishes, car seats, and carriers. Excludes: Furniture items, like cribs or dressing tables."
+    }
+   ],
+   "note": "This is the most detailed published price index that contains luggage. BLS collects luggage prices under item GE012 but does not publish an index for luggage alone. It publishes this group for the nation only, not for regions or metro areas."
+  },
+  {
+   "id": "SEGD",
+   "term": "Miscellaneous personal services (SEGD)",
+   "group": "Other goods and services",
+   "source": "cpi_items",
+   "where": "row SEGD",
+   "text": [],
+   "covers": [
+    "Legal services",
+    "Funeral expenses",
+    "Laundry and dry cleaning services",
+    "Apparel services other than laundry and dry cleaning",
+    "Financial services"
+   ]
+  },
+  {
+   "id": "SAG1",
+   "term": "Personal care (SAG1)",
+   "group": "Other goods and services",
+   "source": "cpi_items",
+   "where": "row SAG1",
+   "text": [],
+   "covers": [
+    "Personal care products",
+    "Personal care services",
+    "Miscellaneous personal services",
+    "Miscellaneous personal goods"
+   ]
+  },
+  {
+   "id": "SEGA",
+   "term": "Tobacco and smoking products (SEGA)",
+   "group": "Other goods and services",
+   "source": "cpi_items",
+   "where": "row SEGA",
+   "text": [],
+   "covers": [
+    "Cigarettes",
+    "Tobacco products other than cigarettes"
+   ]
+  },
+  {
+   "id": "SAF11",
+   "term": "Food at home (SAF11)",
+   "group": "Food and beverages",
+   "source": "cpi_items",
+   "where": "row SAF11",
+   "text": [],
+   "covers": [
+    "Cereals and bakery products",
+    "Meats, poultry, fish, and eggs",
+    "Dairy and related products",
+    "Fruits and vegetables",
+    "Nonalcoholic beverages and beverage materials",
+    "Other food at home"
+   ]
+  },
+  {
+   "id": "SEFV",
+   "term": "Food away from home (SEFV)",
+   "group": "Food and beverages",
+   "source": "cpi_items",
+   "where": "row SEFV",
+   "text": [],
+   "covers": [
+    "Full service meals and snacks",
+    "Limited service meals and snacks",
+    "Food at employee sites and schools",
+    "Food from vending machines and mobile vendors",
+    "Other food away from home"
+   ]
+  },
+  {
+   "id": "SAF116",
+   "term": "Alcoholic beverages (SAF116)",
+   "group": "Food and beverages",
+   "source": "cpi_items",
+   "where": "row SAF116",
+   "text": [],
+   "covers": [
+    "Alcoholic beverages at home",
+    "Alcoholic beverages away from home"
+   ]
+  },
+  {
+   "id": "SAH",
+   "term": "Housing (SAH)",
+   "group": "Housing",
+   "source": "cpi_items",
+   "where": "row SAH",
+   "text": [],
+   "covers": [
+    "Shelter",
+    "Fuels and utilities",
+    "Household furnishings and operations"
+   ]
+  },
+  {
+   "id": "SAH1",
+   "term": "Shelter (SAH1)",
+   "group": "Housing",
+   "source": "cpi_rent",
+   "where": "“Item definition”",
+   "text": [
+    "For an owner-occupied unit, most of the cost of shelter is the implicit rent that owner occupants would have to pay if they were renting their homes, without furnishings or utilities."
+   ],
+   "covers": [
+    "Rent of primary residence",
+    "Lodging away from home",
+    "Owners' equivalent rent of residences",
+    "Tenants' and household insurance"
+   ]
+  },
+  {
+   "id": "SAH2",
+   "term": "Fuels and utilities (SAH2)",
+   "group": "Housing",
+   "source": "cpi_items",
+   "where": "row SAH2",
+   "text": [],
+   "covers": [
+    "Household energy",
+    "Water and sewer and trash collection services"
+   ]
+  },
+  {
+   "id": "SAH3",
+   "term": "Household furnishings and operations (SAH3)",
+   "group": "Housing",
+   "source": "cpi_items",
+   "where": "row SAH3",
+   "text": [],
+   "covers": [
+    "Window and floor coverings and other linens",
+    "Furniture and bedding",
+    "Appliances",
+    "Other household equipment and furnishings",
+    "Tools, hardware, outdoor equipment and supplies",
+    "Housekeeping supplies",
+    "Household operations"
+   ]
+  },
+  {
+   "id": "SEHN",
+   "term": "Housekeeping supplies (SEHN)",
+   "group": "Housing",
+   "source": "cpi_items",
+   "where": "row SEHN",
+   "text": [],
+   "covers": [
+    "Household cleaning products",
+    "Household paper products",
+    "Miscellaneous household products"
+   ]
+  },
+  {
+   "id": "SAA",
+   "term": "Apparel (SAA)",
+   "group": "Apparel",
+   "source": "cpi_items",
+   "where": "row SAA",
+   "text": [],
+   "covers": [
+    "Men's and boys' apparel",
+    "Women's and girls' apparel",
+    "Footwear",
+    "Infants' and toddlers' apparel",
+    "Jewelry and watches"
+   ]
+  },
+  {
+   "id": "SEAE",
+   "term": "Footwear (SEAE)",
+   "group": "Apparel",
+   "source": "cpi_items",
+   "where": "row SEAE",
+   "text": [],
+   "covers": [
+    "Men's footwear",
+    "Boys' and girls' footwear",
+    "Women's footwear"
+   ]
+  },
+  {
+   "id": "SAT",
+   "term": "Transportation (SAT)",
+   "group": "Transportation",
+   "source": "cpi_items",
+   "where": "row SAT",
+   "text": [],
+   "covers": [
+    "New and used motor vehicles",
+    "Motor fuel",
+    "Motor vehicle parts and equipment",
+    "Motor vehicle maintenance and repair",
+    "Motor vehicle insurance",
+    "Motor vehicle fees",
+    "Public transportation"
+   ]
+  },
+  {
+   "id": "SETA",
+   "term": "New and used motor vehicles (SETA)",
+   "group": "Transportation",
+   "source": "cpi_items",
+   "where": "row SETA",
+   "text": [],
+   "covers": [
+    "New vehicles",
+    "Used cars and trucks",
+    "Leased cars and trucks",
+    "Car and truck rental"
+   ]
+  },
+  {
+   "id": "SAM",
+   "term": "Medical care (SAM)",
+   "group": "Medical care",
+   "source": "cpi_items",
+   "where": "row SAM",
+   "text": [],
+   "covers": [
+    "Professional services",
+    "Hospital and related services",
+    "Health insurance",
+    "Medicinal drugs",
+    "Medical equipment and supplies"
+   ]
+  },
+  {
+   "id": "SAR",
+   "term": "Recreation (SAR)",
+   "group": "Recreation",
+   "source": "cpi_items",
+   "where": "row SAR",
+   "text": [],
+   "covers": [
+    "Video and audio",
+    "Pets, pet products and services",
+    "Sporting goods",
+    "Photography",
+    "Other recreational goods",
+    "Other recreation services",
+    "Recreational reading materials"
+   ]
+  },
+  {
+   "id": "SERB",
+   "term": "Pets, pet products and services (SERB)",
+   "group": "Recreation",
+   "source": "cpi_items",
+   "where": "row SERB",
+   "text": [],
+   "covers": [
+    "Pets and pet products",
+    "Pet services including veterinary"
+   ]
+  },
+  {
+   "id": "SERG",
+   "term": "Recreational reading materials (SERG)",
+   "group": "Recreation",
+   "source": "cpi_items",
+   "where": "row SERG",
+   "text": [],
+   "covers": [
+    "Newspapers and magazines",
+    "Recreational books"
+   ]
+  },
+  {
+   "id": "SAE1",
+   "term": "Education (SAE1)",
+   "group": "Education and communication",
+   "source": "cpi_items",
+   "where": "row SAE1",
+   "text": [],
+   "covers": [
+    "Educational books and supplies",
+    "Tuition, other school fees, and childcare"
+   ]
+  },
+  {
+   "id": "SAS367",
+   "term": "Other services (SAS367)",
+   "group": "Special groupings",
+   "source": "cpi_items",
+   "where": "row SAS367",
+   "text": [],
+   "covers": [
+    "Tuition, other school fees, and childcare",
+    "Postage and delivery services",
+    "Telephone services",
+    "Internet services and electronic information providers",
+    "Personal care services",
+    "Miscellaneous personal services",
+    "Cable, satellite, and live streaming television service",
+    "Purchase, subscription, and rental of video",
+    "Pet services including veterinary",
+    "Photographers and photo processing",
+    "Other recreation services"
+   ]
   }
  ]
 }

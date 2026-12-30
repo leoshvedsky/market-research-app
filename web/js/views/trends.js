@@ -2,6 +2,7 @@
 // how household spending has grown (BLS), how consumers feel (sentiment) and what they search for (Google Trends).
 import { api, card, defineLink, downloadCSV, fmt, h, loading, store, table } from "../util.js";
 import { groupedBars, lineChart } from "../charts.js";
+import { FIT, priceLine } from "../prices.js";
 import { parseTrendsCSV } from "../trendscsv.js";
 
 export default async function trends(view, { params, state }) {
@@ -21,7 +22,7 @@ export default async function trends(view, { params, state }) {
   await Promise.all([spend(spendBox), mood(moodBox, keys), bls(blsBox, params), bea(beaBox, params, keys), fred(fredBox, params, keys)]);
 }
 
-const US = 2; // series color of the US benchmark
+const US = 2, OWN = 1; // series colors: US benchmark, the category's own prices
 
 /** 20 years of US household spending by category (BLS), with growth and CAGR. */
 async function spend(box) {
@@ -40,8 +41,11 @@ async function spend(box) {
     h("option", { value: r.code, selected: r.code === saved }, r.label)));
   const basis = h("select", { "aria-label": "Dollars" },
     h("option", { value: "" }, "Dollars as spent"),
-    h("option", { value: "real_", selected: store.get("trendBasis", "") === "real_" }, `After inflation (${d.end} dollars)`));
+    h("option", { value: "real_", selected: store.get("trendBasis", "") === "real_" }, `After overall inflation (${d.end} dollars)`),
+    h("option", { value: "own_", selected: store.get("trendBasis", "") === "own_" }, "After the category's own price change"));
+  const phrase = { "": "", real_: ", after overall inflation", own_: ", after the category's own price change" };
   const cagrOut = h("div", { class: "stat-big" }), note = h("p", { class: "muted small" });
+  const priceOut = h("p", {}), priceNote = h("p", { class: "muted small" }), priceEl = h("div", { class: "chart short" });
   const lineEl = h("div", { class: "chart" }), yearEl = h("div", { class: "chart short" }), rankEl = h("div", { class: "chart", style: "height:640px" });
   const define = h("span", {});
   const rankSub = h("span", { class: "muted small" });
@@ -49,37 +53,54 @@ async function spend(box) {
   const draw = () => {
     const r = d.rows.find((x) => x.code === pick.value), pre = basis.value;
     store.set("trendGood", r.code); store.set("trendBasis", pre);
-    const first = r.points[0], last = r.points.at(-1), key = pre ? "real" : "value";
+    const first = r.points[0], last = r.points.at(-1), key = { "": "value", real_: "real", own_: "own" }[pre];
+    const ownIndex = r.price.code !== "SA0";
+    // Without an index of its own, a category falls back to overall inflation, so say that instead.
+    const said = pre === "own_" && !ownIndex ? phrase.real_ : phrase[pre];
     define.replaceChildren(defineLink(`bls:${r.code}`));
     cagrOut.textContent = `${signed(r[`${pre}cagr_pct`])} a year`;
-    note.textContent = `Compound annual growth rate (CAGR), ${r.from_year} to ${r.to_year}${pre ? ", after inflation" : ""}. `
+    note.textContent = `Compound annual growth rate (CAGR), ${r.from_year} to ${r.to_year}${said}. `
       + `Average household spending went from ${fmt(first[key], "money")} to ${fmt(last[key], "money")}, ${signed(r[`${pre}growth_pct`])} in total. `
-      + (pre ? `In dollars as spent, the CAGR is ${signed(r.cagr_pct)}.` : `After inflation, the CAGR is ${signed(r.real_cagr_pct)}.`)
+      + ["", "real_", "own_"].filter((b) => b !== pre && (ownIndex || b !== (pre === "own_" ? "real_" : "own_"))).map((b) => `${{ "": "In dollars as spent", real_: "After overall inflation", own_: "After the category's own price change" }[b]}, the CAGR is ${signed(r[`${b}cagr_pct`])}.`).join(" ")
       + (r.from_year > d.start ? ` BLS has no earlier figures for this category, so it covers ${r.to_year - r.from_year} years, not ${d.years}.` : "")
       + (r.avg_years ? ` Each point averages ${r.avg_years} years, because few households buy in any one year.` : "");
     lineChart(lineEl, [
       { name: "Dollars as spent", color: US, points: r.points.map((p) => ({ date: `${p.year}-01-01`, value: p.value })) },
-      { name: `In ${d.end} dollars`, color: US, dash: "dot", points: r.points.map((p) => ({ date: `${p.year}-01-01`, value: p.real })) },
+      { name: "After overall inflation", color: US, dash: "dot", points: r.points.map((p) => ({ date: `${p.year}-01-01`, value: p.real })) },
+      ...(ownIndex ? [{ name: "After its own price change", color: OWN, dash: "dash", points: r.points.map((p) => ({ date: `${p.year}-01-01`, value: p.own })) }] : []),
     ], { kind: "money", yearly: true, yTitle: "$ per household" });
+    priceOut.textContent = ownIndex
+      ? `Prices in this category: ${signed(r.price_growth_pct)} from ${r.from_year} to ${r.to_year} (${signed(r.price_cagr_pct)} a year). Prices overall: ${signed(r.overall_growth_pct)} (${signed(r.overall_cagr_pct)} a year).`
+      : `Prices overall: ${signed(r.overall_growth_pct)} from ${r.from_year} to ${r.to_year} (${signed(r.overall_cagr_pct)} a year).`;
+    priceNote.replaceChildren(...priceLine(r.price).filter(Boolean));
+    const priced = (k) => r.price_points.map((p) => ({ date: `${p.year}-01-01`, value: p[k] }));
+    lineChart(priceEl, [
+      { name: "Prices overall", color: US, points: priced("overall") },
+      ...(ownIndex ? [{ name: r.price.title, color: OWN, points: priced("own") }] : []),
+    ], { yearly: true, yTitle: `${r.from_year} = 100` });
     const yearly = r.points.filter((p) => p.change_pct != null);
     groupedBars(yearEl, yearly.map((p) => String(p.year)),
-      [{ name: "Change from the year before", color: US, values: yearly.map((p) => p[pre ? "real_change_pct" : "change_pct"]) }]);
+      [{ name: "Change from the year before", color: US, values: yearly.map((p) => p[`${pre}change_pct`]) }]);
     const ranked = d.rows.filter((x) => !x.food && x[`${pre}cagr_pct`] != null).sort((a, b) => b[`${pre}cagr_pct`] - a[`${pre}cagr_pct`]);
-    rankSub.textContent = `CAGR, ${d.start} to ${d.end}${pre ? ", after inflation" : ", dollars as spent"}`;
+    rankSub.textContent = `CAGR, ${d.start} to ${d.end}${phrase[pre] || ", dollars as spent"}`;
     groupedBars(rankEl, ranked.map((x) => x.from_year > d.start ? `${x.label}, from ${x.from_year}` : x.label), [{ name: "CAGR", color: US, values: ranked.map((x) => x[`${pre}cagr_pct`]) }], { horizontal: true });
   };
 
   const rows = d.rows.map((r) => ({ ...r, name: r.part_of && r.part_of !== "TOTALEXP" ? `– ${r.label}` : r.label,
-    span: `${r.from_year} to ${r.to_year}`, first: r.points[0]?.value, last: r.points.at(-1)?.value }));
+    span: `${r.from_year} to ${r.to_year}`, first: r.points[0]?.value, last: r.points.at(-1)?.value,
+    index: r.price.fit === "none" ? "None, uses overall" : `${r.price.title} (${r.price.code})`, fit: FIT[r.price.fit] }));
   const cols = [
     { key: "name", label: "Category" }, { key: "span", label: "Years" }, { key: "first", label: "First year", kind: "money" }, { key: "last", label: "Last year", kind: "money" },
     { key: "growth_pct", label: "Total change", kind: "pct" }, { key: "cagr_pct", label: "CAGR", kind: "pct" },
-    { key: "real_growth_pct", label: "Total change after inflation", kind: "pct" }, { key: "real_cagr_pct", label: "CAGR after inflation", kind: "pct" },
+    { key: "real_cagr_pct", label: "CAGR after inflation", kind: "pct" }, { key: "own_cagr_pct", label: "CAGR after own prices", kind: "pct" },
+    { key: "price_cagr_pct", label: "Own prices, a year", kind: "pct" }, { key: "fit", label: "Index fit" }, { key: "index", label: "Price index (CPI)" },
   ];
   const years = Array.from({ length: d.end - d.start + 1 }, (_, i) => d.start + i);
   const csvRows = rows.map((r) => ({ ...r, ...Object.fromEntries(r.points.map((p) => [`y${p.year}`, p.value])) }));
   const save = () => downloadCSV(`us-household-spending-${d.start}-${d.end}.csv`, csvRows,
-    [{ key: "label", label: "Category" }, { key: "span", label: "Years compared" }, ...years.map((y) => ({ key: `y${y}`, label: String(y) })), ...cols.slice(4)]);
+    [{ key: "label", label: "Category" }, { key: "span", label: "Years compared" }, ...years.map((y) => ({ key: `y${y}`, label: String(y) })), ...cols.slice(4),
+      { key: "real_growth_pct", label: "Total change after overall inflation" }, { key: "own_growth_pct", label: "Total change after own price change" },
+      { key: "price_growth_pct", label: "Own prices, total change" }, { key: "overall_cagr_pct", label: "Overall prices, change a year" }]);
 
   box.replaceChildren(head,
     h("p", { class: "muted small" }, "US averages per household, not figures for the selected area. BLS does not publish spending for states or counties."),
@@ -88,10 +109,12 @@ async function spend(box) {
       card("Spending per year", "US average per household", cagrOut, note, lineEl, h("h3", {}, "Change from the year before"), yearEl),
       h("div", { class: "card" }, h("div", { class: "card-head" }, h("h3", {}, "Which categories grew or shrank?"), rankSub), rankEl,
         h("p", { class: "muted small" }, "Food is only in the table below."))),
+    h("div", { style: "margin-top:16px" }, card("Prices in the chosen category", "against prices overall",
+      h("div", { class: "grid cols-2" }, h("div", {}, priceOut, priceNote), priceEl))),
     h("div", { class: "card", style: "margin:16px 0" },
       h("div", { class: "card-head" }, h("h3", {}, "Growth by category"), h("button", { onclick: save }, "Download CSV")),
       table(rows, cols),
-      h("p", { class: "muted small" }, "CAGR compares only the first and last year, so an unusual year at either end moves it. Lines starting with a dash are part of a broader line above them.")));
+      h("p", { class: "muted small" }, "CAGR compares only the first and last year, so an unusual year at either end moves it. After overall inflation shows whether spending outgrew prices in general. After own price change shows roughly whether households buy more of it. Read “Broader index” and “Partial match” rows as rough. Lines starting with a dash are part of a broader line above them.")));
   pick.addEventListener("change", draw);
   basis.addEventListener("change", draw);
   draw();
