@@ -2,6 +2,7 @@
 import { api, h, store, errorBox } from "./js/util.js";
 import overview from "./js/views/overview.js";
 import customers from "./js/views/customers.js";
+import spending from "./js/views/spending.js";
 import competition from "./js/views/competition.js";
 import mapView from "./js/views/map.js";
 import trends from "./js/views/trends.js";
@@ -9,7 +10,7 @@ import compare from "./js/views/compare.js";
 import about from "./js/views/about.js";
 import { renderIndustryBar } from "./js/industry.js";
 
-const VIEWS = { overview, customers, competition, map: mapView, trends, compare, about };
+const VIEWS = { overview, customers, spending, competition, map: mapView, trends, compare, about };
 const USES_INDUSTRY = new Set(["customers", "competition", "map"]);
 const $ = (id) => document.getElementById(id);
 
@@ -74,7 +75,7 @@ function renderKeyNotice() {
   const k = state.status?.keys || {};
   const missing = [];
   if (!k.census) missing.push("CENSUS_API_KEY (required for demographics and business data)");
-  if (!k.fred) missing.push("FRED_API_KEY (optional, Trends tab)");
+  if (!k.fred) missing.push("FRED_API_KEY (optional, Trends and Spending tabs)");
   if (!k.bea) missing.push("BEA_API_KEY (optional, Trends tab)");
   $("key-notice").replaceChildren(missing.length
     ? h("div", { class: "notice small" }, h("strong", {}, "API keys not set: "), missing.join("; "),

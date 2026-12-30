@@ -44,15 +44,18 @@ export async function plot(el, traces, layout = {}) {
   }
 }
 
-/** Grouped bars comparing the area with its benchmarks. groups: [{name, values: []}] */
+/** Grouped bars comparing the area with its benchmarks. groups: [{name, values: [], color?}]
+ *  `color` is a series index, for charts that skip a benchmark (color follows the entity). */
 export function groupedBars(el, categories, groups, { kind = "pct", horizontal = false } = {}) {
+  const suffix = kind === "pct" ? "%" : "", prefix = kind === "money" ? "$" : "";
+  const digits = kind === "pct" ? ".1f" : kind === "money" ? ",.0f" : ".1f";
   const traces = groups.map((g, i) => ({
     type: "bar", name: g.name, orientation: horizontal ? "h" : "v",
     x: horizontal ? g.values : categories, y: horizontal ? categories : g.values,
-    marker: { color: seriesColor(i), line: { color: cssVar("--surface-1"), width: 1 } },
-    hovertemplate: `%{${horizontal ? "y" : "x"}}<br>${g.name}: %{${horizontal ? "x" : "y"}:.1f}${kind === "pct" ? "%" : ""}<extra></extra>`,
+    marker: { color: seriesColor(g.color ?? i), line: { color: cssVar("--surface-1"), width: 1 } },
+    hovertemplate: `%{${horizontal ? "y" : "x"}}<br>${g.name}: ${prefix}%{${horizontal ? "x" : "y"}:${digits}}${suffix}<extra></extra>`,
   }));
-  const valueAxis = { ticksuffix: kind === "pct" ? "%" : "", rangemode: "tozero" };
+  const valueAxis = { ticksuffix: suffix, tickprefix: prefix, rangemode: "tozero" };
   return plot(el, traces, horizontal
     ? { barmode: "group", xaxis: valueAxis, yaxis: { autorange: "reversed", gridcolor: "rgba(0,0,0,0)" }, showlegend: groups.length > 1 }
     : { barmode: "group", yaxis: valueAxis, xaxis: { gridcolor: "rgba(0,0,0,0)" }, showlegend: groups.length > 1 });
@@ -63,7 +66,7 @@ export function lineChart(el, series, { kind = "num", yTitle = "" } = {}) {
     type: "scatter", mode: "lines", name: s.name,
     x: s.points.map((p) => p.date), y: s.points.map((p) => p.value),
     line: { color: seriesColor(i), width: 2 },
-    hovertemplate: `%{x|%b %Y}<br>${s.name}: %{y:,.${kind === "pct" ? 1 : 0}f}${kind === "pct" ? "%" : ""}<extra></extra>`,
+    hovertemplate: `%{x|%b %Y}<br>${s.name}: %{y:,.${kind === "pct" || kind === "dec" ? 1 : 0}f}${kind === "pct" ? "%" : ""}<extra></extra>`,
   }));
   return plot(el, traces, {
     hovermode: "x unified", showlegend: series.length > 1,

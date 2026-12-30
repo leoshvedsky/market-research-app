@@ -1,0 +1,92 @@
+"""Consumer Expenditure Survey (CE): what US households spend, by category and income.
+
+BLS publishes this for the nation and four regions, not for states, counties or ZIP
+codes. The app reports the published averages and does not estimate local spending.
+"""
+from __future__ import annotations
+
+import json
+from functools import lru_cache
+from typing import Any
+
+from ..config import ROOT
+from ..geo import Area
+
+SNAPSHOT = ROOT / "app" / "data" / "cex.json"
+
+# CE income ranges and the ACS table B19001 lines that match them, with weights, so
+# local household counts can be lined up with these ranges.
+# Only $60,000-74,999 straddles a CE boundary ($70,000). Two thirds of its width is
+# below $70,000, so that share goes to the lower range.
+BRACKETS: list[dict[str, Any]] = [
+    {"key": "lt15", "label": "< $15k", "cex": "LB0218", "acs": {"002": 1, "003": 1}},
+    {"key": "15_30", "label": "$15-30k", "cex": "LB0219", "acs": {"004": 1, "005": 1, "006": 1}},
+    {"key": "30_40", "label": "$30-40k", "cex": "LB0207", "acs": {"007": 1, "008": 1}},
+    {"key": "40_50", "label": "$40-50k", "cex": "LB0208", "acs": {"009": 1, "010": 1}},
+    {"key": "50_70", "label": "$50-70k", "cex": "LB0209", "acs": {"011": 1, "012": 2 / 3}},
+    {"key": "70_100", "label": "$70-100k", "cex": "LB0220", "acs": {"012": 1 / 3, "013": 1}},
+    {"key": "100_150", "label": "$100-150k", "cex": "LB0221", "acs": {"014": 1, "015": 1}},
+    {"key": "150_200", "label": "$150-200k", "cex": "LB0222", "acs": {"016": 1}},
+    {"key": "200_up", "label": "$200k+", "cex": "LB0223", "acs": {"017": 1}},
+]
+
+REGIONS = {"Northeast": "LB1102", "Midwest": "LB1103", "South": "LB1104", "West": "LB1105"}
+
+_REGION_STATES = {
+    "Northeast": "09 23 25 33 34 36 42 44 50",
+    "Midwest": "17 18 19 20 26 27 29 31 38 39 46 55",
+    "South": "01 05 10 11 12 13 21 22 24 28 37 40 45 47 48 51 54",
+    "West": "02 04 06 08 15 16 30 32 35 41 49 53 56",
+}
+STATE_REGION = {fips: region for region, states in _REGION_STATES.items() for fips in states.split()}
+
+# `part_of` marks a line already counted inside a broader one, so lists never double count.
+CATEGORIES: list[dict[str, Any]] = [
+    {"code": "TOTALEXP", "label": "All spending", "part_of": None},
+    {"code": "FOODHOME", "label": "Food at home (groceries)", "part_of": "TOTALEXP"},
+    {"code": "FOODAWAY", "label": "Food away from home (restaurants)", "part_of": "TOTALEXP"},
+    {"code": "ALCBEVG", "label": "Alcoholic beverages", "part_of": "TOTALEXP"},
+    {"code": "HOUSING", "label": "Housing", "part_of": "TOTALEXP"},
+    {"code": "SHELTER", "label": "Shelter", "part_of": "HOUSING"},
+    {"code": "UTILS", "label": "Utilities and fuels", "part_of": "HOUSING"},
+    {"code": "HHOPER", "label": "Household services", "part_of": "HOUSING"},
+    {"code": "HKPGSUPP", "label": "Housekeeping supplies", "part_of": "HOUSING"},
+    {"code": "HHFURNSH", "label": "Furnishings and equipment", "part_of": "HOUSING"},
+    {"code": "APPAREL", "label": "Apparel and services", "part_of": "TOTALEXP"},
+    {"code": "FOOTWEAR", "label": "Footwear", "part_of": "APPAREL"},
+    {"code": "TRANS", "label": "Transportation", "part_of": "TOTALEXP"},
+    {"code": "VEHPURCH", "label": "Vehicle purchases", "part_of": "TRANS"},
+    {"code": "HEALTH", "label": "Healthcare", "part_of": "TOTALEXP"},
+    {"code": "ENTRTAIN", "label": "Entertainment", "part_of": "TOTALEXP"},
+    {"code": "PETS", "label": "Pets", "part_of": "ENTRTAIN"},
+    {"code": "PERSCARE", "label": "Personal care", "part_of": "TOTALEXP"},
+    {"code": "READING", "label": "Reading", "part_of": "TOTALEXP"},
+    {"code": "EDUCATN", "label": "Education", "part_of": "TOTALEXP"},
+    {"code": "TOBACCO", "label": "Tobacco", "part_of": "TOTALEXP"},
+    {"code": "MISC", "label": "Miscellaneous", "part_of": "TOTALEXP"},
+    {"code": "CASHCONT", "label": "Cash contributions", "part_of": "TOTALEXP"},
+    {"code": "INSPENSN", "label": "Insurance and pensions", "part_of": "TOTALEXP"},
+]
+
+
+@lru_cache(maxsize=1)
+def snapshot() -> dict[str, Any]:
+    return json.loads(SNAPSHOT.read_text())
+
+
+def spending(area: Area) -> dict[str, Any]:
+    """Published averages by category: US, the region `area` is in (if known) and each income range."""
+    snap = snapshot()
+    region = STATE_REGION.get(area.state or "")
+    rows = []
+    for c in CATEGORIES:
+        values = snap["values"][c["code"]]
+        prev = snap["history"][c["code"]].get(str(snap["year"] - 1))
+        us, top = values["all"], values[BRACKETS[-1]["key"]]
+        rows.append({
+            **c, "us": us, "region": values.get(region) if region else None, "top_income": top,
+            "top_ratio": top / us if us and top is not None else None,
+            "us_change_pct": 100 * (us / prev - 1) if us and prev else None,
+            "by_bracket": [values.get(b["key"]) for b in BRACKETS],
+        })
+    return {"year": snap["year"], "region": region, "brackets": [b["label"] for b in BRACKETS], "rows": rows}
