@@ -1,8 +1,8 @@
 // Spending: what US households spend by category and income (BLS), plus national retail sales.
 // Published averages only. Market size within an area is on the Profiles tab.
+import { priceLine } from "../prices.js";
 import { api, card, defineLink, downloadCSV, fmt, h, loading, store, table } from "../util.js";
 import { groupedBars, lineChart } from "../charts.js";
-import { priceLine } from "../prices.js";
 
 const REGION = 1, US = 2; // series colors: regional benchmark, US benchmark
 
@@ -47,9 +47,9 @@ async function householdSpending(box, params) {
       h("div", { class: "card-head" }, h("h3", {}, "All categories"),
         h("button", { onclick: () => downloadCSV(`us-household-spending-${d.year}.csv`, d.rows,
           [{ key: "label", label: "Category" }, ...cols.slice(1)]) }, "Download CSV")),
+      h("p", { class: "muted small" }, `Prices come from the closest national CPI index for each category; prices overall rose ${fmt(d.overall_price_change_pct, "pct")}. Some indexes fit loosely: pick a category above, or see Trends, for which one is used.`),
       table(rows, cols),
-      h("p", { class: "muted small" }, "Lines starting with a dash are part of a broader line above them, so do not add them twice."),
-      h("p", { class: "muted small" }, `Prices come from the closest national CPI index for each category; prices overall rose ${fmt(d.overall_price_change_pct, "pct")}. Some indexes fit loosely: pick a category above, or see Trends, for which one is used.`)));
+      h("p", { class: "muted small" }, "Lines starting with a dash are part of a broader line above them, so do not add them twice.")));
 
   groupedBars(barsEl, main.map((r) => r.label), [
     { name: "United States", values: main.map((r) => r.us), color: US },
@@ -60,8 +60,8 @@ async function householdSpending(box, params) {
     const r = d.rows.find((x) => x.code === pick.value);
     store.set("spendGood", r.code);
     pickOut.replaceChildren(`Households earning $200k or more spend ${fmt(r.top_ratio)} times the US average of ${fmt(r.us, "money")}. `, defineLink(`bls:${r.code}`));
-    priceOut.replaceChildren(`Its prices changed ${fmt(r.price_change_pct, "pct")} from ${d.year - 1}, against ${fmt(d.overall_price_change_pct, "pct")} overall. `, ...priceLine(r.price).filter(Boolean));
     groupedBars(incEl, d.brackets, [{ name: r.label, values: r.by_bracket, color: US }], { kind: "money" });
+    priceOut.replaceChildren(`Its prices changed ${fmt(r.price_change_pct, "pct")} from ${d.year - 1}, against ${fmt(d.overall_price_change_pct, "pct")} overall. `, ...priceLine(r.price).filter(Boolean));
   };
   pick.addEventListener("change", drawIncome);
   drawIncome();
