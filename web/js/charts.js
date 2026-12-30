@@ -77,6 +77,8 @@ export function lineChart(el, series, { kind = "num", yTitle = "" } = {}) {
 
 /** Choropleth for states (postal codes) or counties (5-digit FIPS + GeoJSON). */
 export async function choropleth(el, rows, { level, valueKey = "value", kind = "num", label = "", geojson }) {
+  // Start clean: a map reusing an element that held the other kind of map (states or counties) stays blank.
+  window.Plotly?.purge(el);
   const usable = rows.filter((r) => r[valueKey] != null);
   const z = usable.map((r) => r[valueKey]);
   const trace = {

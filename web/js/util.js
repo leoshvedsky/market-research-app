@@ -25,6 +25,7 @@ export function clearMemo() { memo.clear(); }
 
 const nf0 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const nf1 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+const nfSmall = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 2 });
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
@@ -36,7 +37,7 @@ export function fmt(value, kind = "num") {
     case "pct": return nf1.format(value) + "%";
     case "count": return nf0.format(value);
     case "compact": return compact.format(value);
-    default: return nf1.format(value);
+    default: return value && Math.abs(value) < 1 ? nfSmall.format(value) : nf1.format(value); // 0.043, not 0
   }
 }
 
@@ -60,7 +61,7 @@ export function h(tag, attrs = {}, ...children) {
     else if (k === "html") el.innerHTML = v;
     else el.setAttribute(k, v === true ? "" : v);
   }
-  for (const c of children.flat()) {
+  for (const c of children.flat(Infinity)) {
     if (c == null || c === false) continue;
     el.append(c instanceof Node ? c : document.createTextNode(String(c)));
   }

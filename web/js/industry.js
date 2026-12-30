@@ -2,13 +2,26 @@
 // Sector (2) > Subsector (3) > Industry group (4) > Industry (5) > National industry (6).
 import { api, h } from "./util.js";
 
+// The app opens on the closest official match to direct-to-consumer luggage.
+export const DEFAULT_NAICS = "448320";
+
 export const PRESETS = [
-  ["722511", "Full-service restaurants"], ["722513", "Limited-service restaurants"],
-  ["722515", "Snack and coffee bars"], ["445110", "Grocery stores"], ["448", "Clothing stores"],
+  ["448320", "Luggage and leather goods stores"], ["454110", "Online and mail-order sellers (all products)"],
+  ["4483", "Jewelry, luggage and leather goods stores"], ["316998", "Luggage and other leather goods makers"],
+  ["448", "Clothing and accessory stores"],
   ["812112", "Beauty salons"], ["812111", "Barber shops"], ["713940", "Fitness centers"],
   ["811111", "General auto repair"], ["541", "Professional services"], ["541940", "Veterinary services"],
   ["624410", "Child day care"], ["238", "Specialty trade contractors"], ["531210", "Real estate agents"],
+  ["722511", "Full-service restaurants"], ["722513", "Limited-service restaurants"],
+  ["722515", "Snack and coffee bars"], ["445110", "Grocery stores"],
 ];
+
+// Shown under the filter where a code is a stand-in for something the statistics do not separate.
+const NOTES = {
+  448320: "Closest match to direct-to-consumer luggage. It counts stores with staff, not online-only brands. Counties with very few stores are left out by the Census Bureau.",
+  454110: "All online and mail-order sellers. The Census Bureau does not split out luggage here.",
+  316998: "Luggage makers are counted together with other leather goods makers.",
+};
 
 const LEVEL_NAMES = { 2: "Sector", 3: "Subsector", 4: "Industry group", 5: "Industry", 6: "Specific type" };
 const RANGES = ["31-33", "44-45", "48-49"];
@@ -81,5 +94,6 @@ export async function renderIndustryBar(el, current, onChange) {
     h("div", { class: "ind-head" }, h("strong", {}, "Type of business"),
       h("span", { class: "muted small" }, `NAICS ${current}: ${labelOf[current] || ""}`)),
     h("div", { class: "ind-row" }, selects, h("label", { class: "ind-step" }, h("span", { class: "muted small" }, "Or search"), search), datalist,
-      h("label", { class: "ind-step" }, h("span", { class: "muted small" }, "Shortcuts"), presets)));
+      h("label", { class: "ind-step" }, h("span", { class: "muted small" }, "Shortcuts"), presets)),
+    NOTES[current] ? h("p", { class: "muted small ind-note" }, NOTES[current]) : "");
 }

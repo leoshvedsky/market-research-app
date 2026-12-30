@@ -198,3 +198,52 @@ footer { text-align: center; padding: 24px; color: var(--text-secondary); font-s
 .crumbs button { min-height: 28px; padding: 2px 10px; }
 tr.clickable { cursor: pointer; }
 @media (max-width: 640px) { .industry-bar { padding: 10px 16px; } .ind-step, .ind-step select, .ind-step input { width: 100%; max-width: none; } }
+.toolbar select { max-width: 100%; min-width: 0; }
+@media (max-width: 640px) { .toolbar label { flex-wrap: wrap; max-width: 100%; } }
+#view > .grid { scroll-margin-top: 80px; }
+.ind-note { margin: 8px 0 0; }
+
+/* ------------------------------------------------------------ several markets */
+.market-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.market-chip { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-1); overflow: hidden; }
+.market-chip button { border: 0; border-radius: 0; background: transparent; min-height: 30px; padding: 3px 4px 3px 12px; }
+.market-chip .market-x { padding: 3px 10px 3px 6px; color: var(--text-secondary); }
+.market-chip:has([aria-pressed="true"]) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface-1)); }
+.picker-dialog { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 20px; color: var(--text-primary);
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); }
+.picker-dialog::backdrop { background: rgb(0 0 0 / 0.4); }
+.pick-cols { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; }
+.pick-list { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+.pick-list label { padding: 3px 0; }
+.pick-states { height: 380px; border-right: 1px solid var(--border); }
+.pick-counties { height: 350px; overflow-y: auto; }
+.pick-counties fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0 0 12px; min-width: 0; }
+.pick-counties .pick-list { max-height: 170px; margin-top: 8px; }
+.pick-counties input[type="search"] { width: 100%; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+tr.total td { font-weight: 650; }
+@media (max-width: 640px) { .pick-cols { grid-template-columns: minmax(0, 1fr); } .pick-states { height: 170px; border-right: 0; } .pick-counties { height: 230px; } }
+
+/* ------------------------------------------------------------ pick places by fit */
+.fit-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 20px; margin-bottom: 12px; }
+.fit-cols input[type="search"] { width: 100%; }
+.fit-step { font-weight: 600; margin-bottom: 6px; }
+.fit-list { height: 340px; overflow-y: auto; scrollbar-gutter: stable; }
+.fit-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) 80px 52px 84px; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 6px; font-size: 14px; }
+label.fit-row { cursor: pointer; }
+label.fit-row:hover { background: var(--surface-2); }
+label.fit-row:has(input:checked) { background: color-mix(in srgb, var(--accent) 14%, var(--surface-1)); }
+.fit-row input { margin: 0; }
+.fit-head { margin-top: 8px; padding-right: 20px; border-bottom: 1px solid var(--border); border-radius: 0; }
+.fit-name .pill { margin-left: 6px; }
+.fit-num { text-align: right; font-variant-numeric: tabular-nums; }
+.fit-bar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.fit-bar span { display: block; height: 100%; max-width: 100%; border-radius: 4px; background: var(--series-1); }
+.fit-group { margin-bottom: 14px; }
+.fit-group-head { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px; background: var(--surface-1); }
+.fit-group-head span { margin-right: auto; }
+.fit-group-head button { min-height: 28px; padding: 2px 10px; }
+@media (max-width: 900px) { .fit-cols { grid-template-columns: minmax(0, 1fr); } .fit-list { height: 260px; } }
+@media (max-width: 640px) { .fit-row { grid-template-columns: 18px minmax(0, 1fr) 48px 78px; } .fit-bar, .fit-bar-gap { display: none; } }
+.fit-chosen { margin: 0; max-height: 116px; overflow-y: auto; }
+.fit-chosen .market-chip > span { padding: 4px 0 4px 12px; }

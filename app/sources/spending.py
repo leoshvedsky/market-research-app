@@ -40,11 +40,13 @@ _REGION_STATES = {
 }
 STATE_REGION = {fips: region for region, states in _REGION_STATES.items() for fips in states.split()}
 
+# `food` lines stay in tables and menus but are left out of charts, which focus on goods.
+# `avg_years` averages several years where few households buy in any one year, so one year is noisy.
 # `part_of` marks a line already counted inside a broader one, so lists never double count.
 CATEGORIES: list[dict[str, Any]] = [
     {"code": "TOTALEXP", "label": "All spending", "part_of": None},
-    {"code": "FOODHOME", "label": "Food at home (groceries)", "part_of": "TOTALEXP"},
-    {"code": "FOODAWAY", "label": "Food away from home (restaurants)", "part_of": "TOTALEXP"},
+    {"code": "FOODHOME", "label": "Food at home (groceries)", "part_of": "TOTALEXP", "food": True},
+    {"code": "FOODAWAY", "label": "Food away from home (restaurants)", "part_of": "TOTALEXP", "food": True},
     {"code": "ALCBEVG", "label": "Alcoholic beverages", "part_of": "TOTALEXP"},
     {"code": "HOUSING", "label": "Housing", "part_of": "TOTALEXP"},
     {"code": "SHELTER", "label": "Shelter", "part_of": "HOUSING"},
@@ -52,6 +54,7 @@ CATEGORIES: list[dict[str, Any]] = [
     {"code": "HHOPER", "label": "Household services", "part_of": "HOUSING"},
     {"code": "HKPGSUPP", "label": "Housekeeping supplies", "part_of": "HOUSING"},
     {"code": "HHFURNSH", "label": "Furnishings and equipment", "part_of": "HOUSING"},
+    {"code": "430130", "label": "Luggage (3-year average)", "part_of": "HHFURNSH", "avg_years": 3},
     {"code": "APPAREL", "label": "Apparel and services", "part_of": "TOTALEXP"},
     {"code": "FOOTWEAR", "label": "Footwear", "part_of": "APPAREL"},
     {"code": "TRANS", "label": "Transportation", "part_of": "TOTALEXP"},
@@ -86,7 +89,7 @@ def spending(area: Area) -> dict[str, Any]:
         rows.append({
             **c, "us": us, "region": values.get(region) if region else None, "top_income": top,
             "top_ratio": top / us if us and top is not None else None,
-            "us_change_pct": 100 * (us / prev - 1) if us and prev else None,
+            "us_change_pct": 100 * (us / prev - 1) if us and prev and not c.get("avg_years") else None,
             "by_bracket": [values.get(b["key"]) for b in BRACKETS],
         })
     return {"year": snap["year"], "region": region, "brackets": [b["label"] for b in BRACKETS], "rows": rows}
