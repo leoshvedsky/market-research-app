@@ -25,6 +25,7 @@ It runs in any web browser and as a desktop window, on macOS, Windows and Linux.
 | How many competitors are already here? How big are they? Is the market saturated? | **Competition** |
 | Which counties or states have the most of my customers, or the fewest competitors per resident? | **Map & rankings** |
 | Is the local economy growing? Unemployment, labor force, income, GDP, house prices, permits | **Trends** |
+| Which kinds of household spending grew or shrank over 20 years? | **Trends** (yearly change, total growth, CAGR) |
 | How do consumers feel, and what are they searching for? | **Trends** (sentiment, search interest) |
 | Which of my candidate locations looks best on paper? | **Compare** |
 
@@ -44,6 +45,7 @@ of scope for this version.
 - **Type-of-business filter:** drill down from sector to subsector, industry group, industry and specific business type (all ~1,900 NAICS codes), or search by name. Shared by the Customers, Profiles, Competition and Map tabs.
 - **Competition by industry:** a breakdown of every sub-category present in the area (click to drill in), with presets for common small businesses. Establishments, employees, average pay, establishments per 10,000 residents, size classes, plus businesses with no employees (Nonemployer Statistics).
 - **Maps and rankings:** 21 demographic metrics, competitor density or BEA per capita income, across all states or all counties in one or more states. Sortable tables.
+- **Spending over time (Trends):** 20 years of US household spending in each BLS category, with yearly change, total growth and compound annual growth rate (CAGR), as spent and after inflation. National averages only.
 - **Trends:** BLS monthly unemployment and labor force; BEA personal income, per capita income, population and GDP; FRED series with presets plus any series ID you type.
 - **Choose places by fit:** on Profiles, tick states and then counties inside each one. Both lists show the share and number of households that match your age and income filters, and re-rank when the filters change.
 - **Several markets at once:** press "Select several…" to tick any mix of states and counties (up to 50), or add them one by one with "+ Add market", ZIP codes included. Profiles and Customers add them up without counting overlaps twice; Map & rankings covers the counties of every selected state; Competition lists them with a total; Overview, Spending and Trends show the one you click. The selection is kept in the page address, so it can be bookmarked.
@@ -170,7 +172,10 @@ tests/               offline tests with mocked APIs
 - **Household spending is national and regional.** BLS publishes no county or ZIP figures, and
   the app does not estimate them. Use Profiles to size the market inside an area.
 - **Consumer Expenditure data is bundled** and comes out once a year. After a release run
-  `python scripts/update_cex.py`.
+  `python scripts/update_cex.py` (add `--history` to refresh only the yearly figures behind the
+  20-year graph). CAGR uses only the first and last year. "After inflation" uses the all-items CPI-U,
+  not a price index for each category. BLS has no luggage or pet figures before 2010, so those two
+  cover 13 and 15 years. Luggage is a small, noisy line; read its growth as rough.
 - **Consumer sentiment and retail sales are national.** There is no free county version.
 - **Google Trends** has no open API (the official one is a limited alpha) and refuses embedded
   charts to browsers without its cookies. The app opens the search on Google Trends for the

@@ -61,17 +61,18 @@ export function groupedBars(el, categories, groups, { kind = "pct", horizontal =
     : { barmode: "group", yaxis: valueAxis, xaxis: { gridcolor: "rgba(0,0,0,0)" }, showlegend: groups.length > 1 });
 }
 
-export function lineChart(el, series, { kind = "num", yTitle = "" } = {}) {
+/** series: [{name, points: [{date, value}], color?, dash?}]. `yearly` is for one point a year. */
+export function lineChart(el, series, { kind = "num", yTitle = "", yearly = false } = {}) {
   const traces = series.map((s, i) => ({
     type: "scatter", mode: "lines", name: s.name,
     x: s.points.map((p) => p.date), y: s.points.map((p) => p.value),
-    line: { color: seriesColor(i), width: 2 },
-    hovertemplate: `%{x|%b %Y}<br>${s.name}: %{y:,.${kind === "pct" || kind === "dec" ? 1 : 0}f}${kind === "pct" ? "%" : ""}<extra></extra>`,
+    line: { color: seriesColor(s.color ?? i), width: 2, dash: s.dash || "solid" },
+    hovertemplate: `%{x|${yearly ? "%Y" : "%b %Y"}}<br>${s.name}: ${kind === "money" ? "$" : ""}%{y:,.${kind === "pct" || kind === "dec" ? 1 : 0}f}${kind === "pct" ? "%" : ""}<extra></extra>`,
   }));
   return plot(el, traces, {
     hovermode: "x unified", showlegend: series.length > 1,
-    yaxis: { title: { text: yTitle }, ticksuffix: kind === "pct" ? "%" : "", tickprefix: kind === "money" ? "$" : "" },
-    xaxis: { gridcolor: "rgba(0,0,0,0)" },
+    yaxis: { title: { text: yTitle }, ticksuffix: kind === "pct" ? "%" : "", tickprefix: kind === "money" ? "$" : "", ...(yearly ? { rangemode: "tozero" } : {}) },
+    xaxis: { gridcolor: "rgba(0,0,0,0)", ...(yearly ? { hoverformat: "%Y" } : {}) },
   });
 }
 

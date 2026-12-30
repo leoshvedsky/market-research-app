@@ -160,6 +160,30 @@ def test_cex_snapshot_is_complete_and_adds_up():
         assert snap["values"]["TOTALEXP"]["all"] == 81905 and snap["values"]["FOODAWAY"]["all"] == 4142
 
 
+def test_spending_trend_covers_20_years_and_cagr_compounds_back():
+    snap, body = spending.snapshot(), client.get("/api/spending/trend").json()
+    assert body["end"] == snap["year"] and body["end"] - body["start"] == spending.TREND_YEARS == 20
+    shorter = {"430130": 2012, "PETS": 2010}  # BLS has no figures for these before 2010
+    for r in body["rows"]:
+        start = shorter.get(r["code"], body["start"])
+        assert r["from_year"] == start and r["to_year"] == body["end"], r["code"]
+        assert [p["year"] for p in r["points"]] == list(range(start, body["end"] + 1)), r["code"]
+        n = r["to_year"] - r["from_year"]
+        first, last = r["points"][0], r["points"][-1]
+        assert first["value"] * (1 + r["cagr_pct"] / 100) ** n == pytest.approx(last["value"])
+        assert first["real"] * (1 + r["real_cagr_pct"] / 100) ** n == pytest.approx(last["real"])
+        if not r.get("avg_years"):
+            assert last["value"] == last["real"] == snap["values"][r["code"]]["all"]
+    luggage = next(r for r in body["rows"] if r["code"] == "430130")
+    assert luggage["points"][-1]["value"] == snap["values"]["430130"]["all"]  # same 3-year average as the Spending tab
+
+
+def test_cagr():
+    assert spending.cagr(100, 200, 10) == pytest.approx(7.177, abs=1e-3)
+    assert spending.cagr(100, 50, 1) == pytest.approx(-50)
+    assert spending.cagr(0, 50, 5) is None
+
+
 def test_income_ranges_use_every_acs_household_once():
     used: dict[str, float] = {}
     for b in spending.BRACKETS:

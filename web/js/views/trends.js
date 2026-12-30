@@ -1,24 +1,98 @@
 // Trends: how the local economy has moved (BLS unemployment, BEA income, FRED series),
-// how consumers feel (sentiment) and what they search for (Google Trends).
-import { api, card, fmt, h, loading, store, table } from "../util.js";
+// how household spending has grown (BLS), how consumers feel (sentiment) and what they search for (Google Trends).
+import { api, card, downloadCSV, fmt, h, loading, store, table } from "../util.js";
 import { groupedBars, lineChart } from "../charts.js";
 import { parseTrendsCSV } from "../trendscsv.js";
 
 export default async function trends(view, { params, state }) {
   const keys = state.status?.keys || {};
-  const moodBox = h("div", {}), searchBox = h("div", {});
+  const spendBox = h("div", {}), moodBox = h("div", {}), searchBox = h("div", {});
   if (params.level === "zip") {
     view.append(h("div", { class: "notice" },
-      "Time series from BLS, BEA and FRED are published for counties, states and the nation, not ZIP codes. Switch the picker to the county that contains this ZIP. National sentiment and search interest are below."));
-    view.append(moodBox, searchBox);
+      "Time series from BLS, BEA and FRED are published for counties, states and the nation, not ZIP codes. Switch the picker to the county that contains this ZIP. National spending, sentiment and search interest are below."));
+    view.append(spendBox, moodBox, searchBox);
     search(searchBox, params, state);
-    await mood(moodBox, keys);
+    await Promise.all([spend(spendBox), mood(moodBox, keys)]);
     return;
   }
   const blsBox = h("div", {}), beaBox = h("div", {}), fredBox = h("div", {});
-  view.append(blsBox, moodBox, searchBox, beaBox, fredBox);
+  view.append(spendBox, blsBox, moodBox, searchBox, beaBox, fredBox);
   search(searchBox, params, state);
-  await Promise.all([mood(moodBox, keys), bls(blsBox, params), bea(beaBox, params, keys), fred(fredBox, params, keys)]);
+  await Promise.all([spend(spendBox), mood(moodBox, keys), bls(blsBox, params), bea(beaBox, params, keys), fred(fredBox, params, keys)]);
+}
+
+const US = 2; // series color of the US benchmark
+
+/** 20 years of US household spending by category (BLS), with growth and CAGR. */
+async function spend(box) {
+  const head = h("h2", {}, "Household spending over time");
+  box.replaceChildren(head, loading("Loading spending history…"));
+  let d;
+  try {
+    d = await api("/api/spending/trend");
+  } catch (e) {
+    box.replaceChildren(head, h("div", { class: "notice" }, `Spending history: ${e.message}`));
+    return;
+  }
+  const signed = (v) => `${v > 0 ? "+" : ""}${fmt(v, "pct")}`;
+  const saved = store.get("trendGood", "430130");
+  const pick = h("select", { "aria-label": "Spending category" }, d.rows.map((r) =>
+    h("option", { value: r.code, selected: r.code === saved }, r.label)));
+  const basis = h("select", { "aria-label": "Dollars" },
+    h("option", { value: "" }, "Dollars as spent"),
+    h("option", { value: "real_", selected: store.get("trendBasis", "") === "real_" }, `After inflation (${d.end} dollars)`));
+  const cagrOut = h("div", { class: "stat-big" }), note = h("p", { class: "muted small" });
+  const lineEl = h("div", { class: "chart" }), yearEl = h("div", { class: "chart short" }), rankEl = h("div", { class: "chart", style: "height:640px" });
+  const rankSub = h("span", { class: "muted small" });
+
+  const draw = () => {
+    const r = d.rows.find((x) => x.code === pick.value), pre = basis.value;
+    store.set("trendGood", r.code); store.set("trendBasis", pre);
+    const first = r.points[0], last = r.points.at(-1), key = pre ? "real" : "value";
+    cagrOut.textContent = `${signed(r[`${pre}cagr_pct`])} a year`;
+    note.textContent = `Compound annual growth rate (CAGR), ${r.from_year} to ${r.to_year}${pre ? ", after inflation" : ""}. `
+      + `Average household spending went from ${fmt(first[key], "money")} to ${fmt(last[key], "money")}, ${signed(r[`${pre}growth_pct`])} in total. `
+      + (pre ? `In dollars as spent, the CAGR is ${signed(r.cagr_pct)}.` : `After inflation, the CAGR is ${signed(r.real_cagr_pct)}.`)
+      + (r.from_year > d.start ? ` BLS has no earlier figures for this category, so it covers ${r.to_year - r.from_year} years, not ${d.years}.` : "")
+      + (r.avg_years ? ` Each point averages ${r.avg_years} years, because few households buy in any one year.` : "");
+    lineChart(lineEl, [
+      { name: "Dollars as spent", color: US, points: r.points.map((p) => ({ date: `${p.year}-01-01`, value: p.value })) },
+      { name: `In ${d.end} dollars`, color: US, dash: "dot", points: r.points.map((p) => ({ date: `${p.year}-01-01`, value: p.real })) },
+    ], { kind: "money", yearly: true, yTitle: "$ per household" });
+    const yearly = r.points.filter((p) => p.change_pct != null);
+    groupedBars(yearEl, yearly.map((p) => String(p.year)),
+      [{ name: "Change from the year before", color: US, values: yearly.map((p) => p[pre ? "real_change_pct" : "change_pct"]) }]);
+    const ranked = d.rows.filter((x) => !x.food && x[`${pre}cagr_pct`] != null).sort((a, b) => b[`${pre}cagr_pct`] - a[`${pre}cagr_pct`]);
+    rankSub.textContent = `CAGR, ${d.start} to ${d.end}${pre ? ", after inflation" : ", dollars as spent"}`;
+    groupedBars(rankEl, ranked.map((x) => x.from_year > d.start ? `${x.label}, from ${x.from_year}` : x.label), [{ name: "CAGR", color: US, values: ranked.map((x) => x[`${pre}cagr_pct`]) }], { horizontal: true });
+  };
+
+  const rows = d.rows.map((r) => ({ ...r, name: r.part_of && r.part_of !== "TOTALEXP" ? `– ${r.label}` : r.label,
+    span: `${r.from_year} to ${r.to_year}`, first: r.points[0]?.value, last: r.points.at(-1)?.value }));
+  const cols = [
+    { key: "name", label: "Category" }, { key: "span", label: "Years" }, { key: "first", label: "First year", kind: "money" }, { key: "last", label: "Last year", kind: "money" },
+    { key: "growth_pct", label: "Total change", kind: "pct" }, { key: "cagr_pct", label: "CAGR", kind: "pct" },
+    { key: "real_growth_pct", label: "Total change after inflation", kind: "pct" }, { key: "real_cagr_pct", label: "CAGR after inflation", kind: "pct" },
+  ];
+  const years = Array.from({ length: d.end - d.start + 1 }, (_, i) => d.start + i);
+  const csvRows = rows.map((r) => ({ ...r, ...Object.fromEntries(r.points.map((p) => [`y${p.year}`, p.value])) }));
+  const save = () => downloadCSV(`us-household-spending-${d.start}-${d.end}.csv`, csvRows,
+    [{ key: "label", label: "Category" }, { key: "span", label: "Years compared" }, ...years.map((y) => ({ key: `y${y}`, label: String(y) })), ...cols.slice(4)]);
+
+  box.replaceChildren(head,
+    h("p", { class: "muted small" }, "US averages per household, not figures for the selected area. BLS does not publish spending for states or counties."),
+    h("div", { class: "toolbar" }, pick, basis),
+    h("div", { class: "grid cols-2" },
+      card("Spending per year", "US average per household", cagrOut, note, lineEl, h("h3", {}, "Change from the year before"), yearEl),
+      h("div", { class: "card" }, h("div", { class: "card-head" }, h("h3", {}, "Which categories grew or shrank?"), rankSub), rankEl,
+        h("p", { class: "muted small" }, "Food is only in the table below."))),
+    h("div", { class: "card", style: "margin:16px 0" },
+      h("div", { class: "card-head" }, h("h3", {}, "Growth by category"), h("button", { onclick: save }, "Download CSV")),
+      table(rows, cols),
+      h("p", { class: "muted small" }, "CAGR compares only the first and last year, so an unusual year at either end moves it. Lines starting with a dash are part of a broader line above them.")));
+  pick.addEventListener("change", draw);
+  basis.addEventListener("change", draw);
+  draw();
 }
 
 const MOOD = [

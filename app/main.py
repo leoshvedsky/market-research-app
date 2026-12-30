@@ -214,6 +214,12 @@ async def spending(level: str = "us", state: Optional[str] = None, county: Optio
     return cex.spending(area_from(level, state, county, zip))
 
 
+@app.get("/api/spending/trend")
+async def spending_trend() -> dict[str, Any]:
+    """20 years of US household spending by category, with total growth and CAGR."""
+    return cex.trend()
+
+
 @app.get("/api/spending/retail")
 async def retail_sales() -> dict[str, Any]:
     """National monthly retail sales by type of store, with change from a year earlier."""
