@@ -126,3 +126,14 @@ def test_overlay_joins_counties_from_several_states():
     assert [r["fips"] for r in body["rows"]] == ["06001", "36001"]
     assert body["market"] == 200  # the market is every selected state together
     assert [r["market_share"] for r in body["rows"]] == [50, 50]
+
+
+@respx.mock
+def test_overlay_covers_one_zip_and_the_nation():
+    cache.clear()
+    respx.get(url__startswith="https://api.census.gov/data/").mock(side_effect=responder([
+        {"geo": {"zip code tabulation area": "90210"}, "cells": {52: 300, 20: 700}}]))
+    z = client.get("/api/profiles/overlay", params={**PREMIUM, "level": "zip", "zip": "90210"}).json()
+    assert [(r["fips"], r["matched"], r["share"]) for r in z["rows"]] == [("z90210", 300, 30)]
+    us = client.get("/api/profiles/overlay", params={**PREMIUM, "level": "us"}).json()
+    assert [(r["fips"], r["matched"], r["index"]) for r in us["rows"]] == [("us", 10, pytest.approx(100))]

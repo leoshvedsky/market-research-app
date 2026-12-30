@@ -1,4 +1,4 @@
-// Entry point: area picker, tab routing, URL-hash state.
+// Entry point: app-wide filters, tab routing, URL-hash state.
 import { api, h, store, errorBox } from "./js/util.js";
 import overview from "./js/views/overview.js";
 import customers from "./js/views/customers.js";
@@ -11,120 +11,61 @@ import compare from "./js/views/compare.js";
 import glossary from "./js/views/glossary.js";
 import about from "./js/views/about.js";
 import { DEFAULT_NAICS, renderIndustryBar } from "./js/industry.js";
-import { MAX_MARKETS, isMarket, keyOf, marketLabel, marketParams, openPicker } from "./js/markets.js";
+import { cleanProfile, createFilters } from "./js/filters.js";
+import { MAX_MARKETS, isMarket, isZip, keyOf, marketLabel, marketParams } from "./js/markets.js";
 
 const VIEWS = { overview, customers, profiles, spending, competition, map: mapView, trends, compare, glossary, about };
 const USES_INDUSTRY = new Set(["customers", "profiles", "competition", "map"]);
-const COMBINES = new Set(["customers", "profiles", "map", "compare"]); // tabs that use every selected market
+const ONE_PLACE = new Set(["overview", "spending", "competition", "trends"]); // tabs that show the highlighted place
+const NO_FILTERS = new Set(["glossary", "about"]);
+// What the filters do on each tab. Said out loud, because some sources cannot follow them.
+const APPLIES = {
+  overview: "Matching households use your ages and incomes. Every other figure describes everyone who lives in the place.",
+  customers: "Uses all your filters: every place, age and income range.",
+  profiles: "Uses all your filters: every place, age and income range.",
+  spending: "National figures. Your income ranges set one column in the table, and the place sets which region is shown. No free source has spending by county or state.",
+  competition: "Business counts follow your places. Ages and incomes change only the figures for matching households.",
+  map: "Covers your states, with your places marked in the rankings. Ages and incomes change only the “Matching households” measure.",
+  trends: "Unemployment, income and GDP follow the place, and search interest follows its state. Household spending and sentiment are US figures. Ages and incomes change nothing here, because none of these series is split that way.",
+  compare: "Your places side by side. Ages and incomes change only the two “matching” rows.",
+};
 const $ = (id) => document.getElementById(id);
 
 const state = {
-  level: "county", state: "06", county: "037", zip: "", tab: "overview",
-  naics: DEFAULT_NAICS, markets: [], term: "", status: null, states: [], counties: [],
+  focus: "06037", markets: [], profile: null, tab: "overview", naics: DEFAULT_NAICS, term: "",
+  status: null, states: [], catalog: null,
 };
+let filters;
 
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
-  for (const k of ["level", "state", "county", "zip", "tab", "naics"]) if (p.get(k)) state[k] = p.get(k);
+  if (VIEWS[p.get("tab")]) state.tab = p.get("tab");
+  if (p.get("naics")) state.naics = p.get("naics");
   state.term = p.get("term") || "";
+  const one = keyOf({ level: p.get("level"), state: p.get("state"), county: p.get("county"), zip: p.get("zip") });
+  if (p.get("level") && isMarket(one)) state.focus = one;
   const listed = (p.get("markets") || "").split(",").filter(isMarket).slice(0, MAX_MARKETS);
-  if (listed.length) state.markets = listed;
-  else if (p.get("level")) state.markets = [focus()];
-  else state.markets = savedMarkets();
-  if (!state.markets.includes(focus())) setFocus(state.markets[0]);
+  state.markets = listed.length ? listed : p.get("level") ? [state.focus] : savedMarkets();
+  if (!state.markets.includes(state.focus)) state.focus = state.markets[0];
+  const split = (k) => (p.get(k) || "").split(",");
+  state.profile = cleanProfile(state.catalog, { ages: split("ages"), incomes: split("incomes") })
+    || cleanProfile(state.catalog, store.get("profile", null)) || cleanProfile(state.catalog, state.catalog.segments[0]);
 }
 
 /** Last selection on this computer, or areas saved by the older Compare list. */
 function savedMarkets() {
   const saved = store.get("markets", null) || store.get("compare", []).map(keyOf);
   const keys = saved.filter(isMarket).slice(0, MAX_MARKETS);
-  return keys.length ? keys : [focus()];
+  return keys.length ? keys : [state.focus];
 }
+
 function writeHash() {
-  const p = new URLSearchParams();
-  p.set("tab", state.tab); p.set("level", state.level);
-  if (state.level === "state" || state.level === "county") p.set("state", state.state);
-  if (state.level === "county") p.set("county", state.county);
-  if (state.level === "zip") p.set("zip", state.zip);
+  const p = new URLSearchParams({ tab: state.tab, ...marketParams(state.focus) });
   if (state.naics) p.set("naics", state.naics);
   if (state.markets.length > 1) p.set("markets", state.markets.join(","));
+  p.set("ages", state.profile.ages.join(",")); p.set("incomes", state.profile.incomes.join(","));
   if (state.tab === "glossary" && state.term) p.set("term", state.term);
   history.replaceState(null, "", "#" + p.toString());
-}
-
-/** Query params that identify the market in focus for any API route. */
-export function areaParams(s = state) {
-  return marketParams(keyOf(s));
-}
-
-function areaLabel() {
-  if (state.level === "us") return "United States";
-  const st = state.states.find((s) => s.fips === state.state);
-  if (state.level === "state") return st?.name || state.state;
-  if (state.level === "zip") return `ZIP ${state.zip}`;
-  const c = state.counties.find((c) => c.county === state.county);
-  return `${c?.name || "County " + state.county}, ${st?.postal || ""}`;
-}
-
-const focus = () => keyOf(state);
-
-/** Make one market the focus: tabs that show a single area follow it. */
-function setFocus(key) {
-  Object.assign(state, marketParams(key));
-}
-
-function setMarkets(keys, focusKey) {
-  state.markets = [...new Set(keys)].filter(isMarket).slice(0, MAX_MARKETS);
-  store.set("markets", state.markets);
-  setFocus(state.markets.includes(focusKey) ? focusKey : state.markets[0]);
-}
-
-async function syncPicker() {
-  $("level").value = state.level; $("state").value = state.state; $("zip").value = state.zip;
-  syncPickerVisibility();
-  await loadCounties();
-}
-
-/** Chips for the selected markets. Click one to bring it into focus. */
-let barTurn = 0;
-async function renderMarketBar() {
-  const mine = ++barTurn;
-  const bar = $("market-bar"), many = state.markets.length > 1 && state.tab !== "profiles" && state.tab !== "glossary"; // Profiles lists the selection in its own picker
-  bar.classList.toggle("hidden", !many);
-  if (!many) { bar.replaceChildren(); return; }
-  const labels = await Promise.all(state.markets.map((k) => marketLabel(k, state.states)));
-  if (mine !== barTurn) return;
-  const show = async (keys, key) => { setMarkets(keys, key); await syncPicker(); render(); };
-  bar.replaceChildren(h("strong", {}, `${state.markets.length} markets`), ...state.markets.map((k, i) => h("span", { class: "market-chip" },
-    h("button", { type: "button", "aria-pressed": String(k === focus()), title: "Show this market in tabs that cover one at a time", onclick: () => show(state.markets, k) }, labels[i]),
-    h("button", { type: "button", class: "market-x", "aria-label": `Remove ${labels[i]}`, onclick: () => show(state.markets.filter((x) => x !== k), focus()) }, "×"))),
-    h("button", { type: "button", onclick: () => show([focus()], focus()) }, "Keep only the highlighted one"));
-}
-
-/** Fill the county list for the state in focus, or for one being browsed in the dropdown. */
-async function loadCounties(fips = state.state) {
-  if (!fips) return;
-  $("county").replaceChildren(h("option", {}, "Loading counties…"));
-  try {
-    const counties = await api("/api/counties", { state: fips });
-    if ($("state").value !== fips) return; // a newer choice is already loading
-    if (fips === state.state) {
-      state.counties = counties;
-      if (state.level !== "county" && !counties.some((c) => c.county === state.county)) state.county = counties[0]?.county || "";
-    }
-    $("county").replaceChildren(...counties.map((c) =>
-      h("option", { value: c.county, selected: fips === state.state && c.county === state.county }, c.name)));
-  } catch (e) {
-    if (fips === state.state) state.counties = [];
-    $("county").replaceChildren(h("option", { value: "" }, "Counties unavailable"));
-  }
-}
-
-function syncPickerVisibility() {
-  const lvl = $("level").value;
-  $("state").classList.toggle("hidden", !(lvl === "state" || lvl === "county"));
-  $("county").classList.toggle("hidden", lvl !== "county");
-  $("zip").classList.toggle("hidden", lvl !== "zip");
 }
 
 function renderKeyNotice() {
@@ -139,87 +80,74 @@ function renderKeyNotice() {
     : "");
 }
 
-function renderHeading() {
-  if (state.tab === "glossary") {
-    $("area-name").textContent = "Glossary";
-    $("area-sub").textContent = "What each category covers, in the agencies' own words";
-    return;
-  }
-  const many = state.markets.length > 1;
-  $("area-name").textContent = many && COMBINES.has(state.tab) ? `${state.markets.length} markets` : areaLabel();
-  $("area-sub").textContent = many ? (COMBINES.has(state.tab) ? "Selected markets together" : "This tab shows one market at a time. Click another above to switch.") :
-    state.level === "zip" ? "ZIP Code Tabulation Area" :
-    state.level === "county" ? "County" : state.level === "state" ? "State" : "Nation";
+let headTurn = 0;
+async function renderHeading() {
+  const mine = ++headTurn, { tab, markets, focus } = state;
+  const many = markets.length > 1, one = ONE_PLACE.has(tab);
+  const place = many && !one ? `${markets.length} places` : await marketLabel(focus, state.states);
+  if (mine !== headTurn) return;
+  const plain = { glossary: ["Glossary", "What each category covers, in the agencies' own words"], about: ["Sources & settings", ""] }[tab];
+  $("area-name").textContent = plain ? plain[0] : place;
+  $("area-sub").textContent = plain ? plain[1] : many ? (one ? `1 of ${markets.length} places. Click another in the filters to switch.` : "Selected places together")
+    : focus === "us" ? "Nation" : isZip(focus) ? "ZIP Code Tabulation Area" : focus.length === 2 ? "State" : "County";
+  $("applies").textContent = APPLIES[tab] || "";
 }
 
-/** Change the selection without redrawing the tab: for a tab that updates itself, such as the picker on Profiles. */
-async function selectMarkets(keys) {
-  setMarkets(keys, focus());
-  writeHash();
-  renderMarketBar();
-  await syncPicker(); // the heading needs the county names of the state in focus
-  renderHeading();
-}
-
-export async function render() {
+/** Everything around the tab: address, filters, heading and type of business. */
+function renderFrame() {
   writeHash();
   document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === state.tab)));
-  renderMarketBar();
+  $("filters").classList.toggle("hidden", NO_FILTERS.has(state.tab));
+  filters.sync({ oneAtATime: ONE_PLACE.has(state.tab) });
   renderHeading();
   const bar = $("industry-bar");
   bar.classList.toggle("hidden", !USES_INDUSTRY.has(state.tab));
   if (USES_INDUSTRY.has(state.tab)) {
     renderIndustryBar(bar, state.naics, (code) => { state.naics = code; render(); });
   }
+}
+
+let shown = null, pending = null;
+async function render() {
+  clearTimeout(pending);
+  if (shown !== state.tab) filters.setOpen(state.tab === "profiles"); // the full filters are always in view on Profiles
+  renderFrame();
   // Each tab draws in its own pane, so a slow answer for a tab you already left cannot land on this one.
-  const view = h("div");
-  $("view").replaceChildren(view);
+  const view = h("div"), holder = $("view");
+  holder.style.minHeight = shown === state.tab ? `${holder.offsetHeight}px` : ""; // keep the scroll position while redrawing
+  shown = state.tab;
+  holder.replaceChildren(view);
   try {
-    await VIEWS[state.tab](view, { state, params: areaParams(), label: areaLabel(), markets: state.markets, selectMarkets, rerender: render, setTerm: (term) => { state.term = term; writeHash(); } });
+    await VIEWS[state.tab](view, { state, params: marketParams(state.focus), markets: state.markets, profile: state.profile,
+      rerender: render, setTerm: (term) => { state.term = term; writeHash(); } });
   } catch (e) {
     view.replaceChildren(errorBox(e));
   }
+  if (view.isConnected) holder.style.minHeight = "";
 }
 
-async function addMarket(key, existing) {
-  if (existing.length >= MAX_MARKETS && !existing.includes(key)) {
-    $("area-sub").textContent = `You can select up to ${MAX_MARKETS} markets. Remove one first.`;
-    return;
-  }
-  setMarkets([...existing, key], key);
-  await syncPicker();
-  render();
+/** A filter changed: show it at once, then redraw the tab after a pause between clicks. */
+function filtersChanged() {
+  store.set("markets", state.markets);
+  store.set("profile", state.profile);
+  renderFrame();
+  clearTimeout(pending);
+  pending = setTimeout(render, 400);
+}
+
+function setMarkets(keys) {
+  state.markets = [...new Set(keys)].filter(isMarket).slice(0, MAX_MARKETS);
+  if (!state.markets.includes(state.focus)) state.focus = state.markets[0];
+  filtersChanged();
 }
 
 async function init() {
-  const [status, states] = await Promise.all([api("/api/status"), api("/api/states")]);
-  state.status = status; state.states = states;
+  [state.status, state.states, state.catalog] = await Promise.all([api("/api/status"), api("/api/states"), api("/api/profiles/catalog")]);
   readHash();
   renderKeyNotice();
-  $("state").replaceChildren(...states.map((s) => h("option", { value: s.fips, selected: s.fips === state.state }, s.name)));
-  await syncPicker();
-
-  // The dropdowns describe a market to show or add; they do not change the page until a button is pressed.
-  const draft = () => ({ level: $("level").value, state: $("state").value, county: $("county").value, zip: $("zip").value });
-  const validDraft = () => {
-    const key = keyOf(draft());
-    if (isMarket(key)) return key;
-    ($("level").value === "zip" ? $("zip") : $("county")).focus();
-    return null;
-  };
-  $("level").addEventListener("change", syncPickerVisibility);
-  $("state").addEventListener("change", () => loadCounties($("state").value));
-  $("picker").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const key = validDraft();
-    if (!key) return;
-    // With several markets selected, "Show" keeps them and brings this one into focus.
-    addMarket(key, state.markets.length > 1 ? state.markets : []);
-  });
-  $("add-market").addEventListener("click", () => { const key = validDraft(); if (key) addMarket(key, state.markets); });
-  $("pick-markets").addEventListener("click", () => openPicker(state.states, state.markets, async (keys) => {
-    setMarkets(keys, focus()); await syncPicker(); render();
-  }));
+  filters = createFilters($("filters"), { state, catalog: state.catalog, onMarkets: setMarkets,
+    onProfile: (profile) => { state.profile = profile; filtersChanged(); },
+    onFocus: (key) => { state.focus = key; render(); } });
   document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => { state.tab = t.dataset.tab; render(); }));
   $("theme").addEventListener("click", () => {
     const dark = document.documentElement.dataset.theme
@@ -229,7 +157,7 @@ async function init() {
     try { localStorage.setItem("theme", document.documentElement.dataset.theme); } catch {}
     render();
   });
-  window.addEventListener("hashchange", async () => { readHash(); await syncPicker(); render(); });
+  window.addEventListener("hashchange", () => { readHash(); render(); });
   render();
 }
 

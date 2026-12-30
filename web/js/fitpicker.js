@@ -1,6 +1,6 @@
 // Pick places by how well they fit a customer profile: tick states, then counties inside them.
 // Every row shows the share and number of households that match the ages and incomes in use.
-import { MAX_MARKETS, isCounty, isState, isZip } from "./markets.js";
+import { isCounty, isState } from "./markets.js";
 import { fmt, h } from "./util.js";
 
 const TOP = 5;
@@ -18,56 +18,28 @@ export function sortByFit(rows, sort) {
 
 /**
  * loadStates() and loadCounties(fips) resolve to { us_share, rows } for the current profile.
- * onChange(keys) runs on every change that leaves something selected. Call refresh() when the profile changes.
+ * onChange(keys) runs on every tick and returns false to refuse it. No keys means nothing is ticked.
+ * Call refresh() when the profile changes and set(markets) when the selection changes elsewhere.
  */
-export function fitPicker({ states, markets, loadStates, loadCounties, onChange }) {
+export function fitPicker({ states, loadStates, loadCounties, onChange }) {
   const chosen = new Map(); // state FIPS -> Set of county FIPS; an empty set means the whole state
   const groups = new Map(); // state FIPS -> { rows, error, el }
-  const zips = markets.filter(isZip);
-  for (const k of markets.filter((m) => isState(m) || isCounty(m))) {
-    const st = k.slice(0, 2);
-    if (!chosen.has(st)) chosen.set(st, new Set());
-    if (isCounty(k)) chosen.get(st).add(k);
-  }
   const nameOf = (st) => states.find((s) => s.fips === st)?.name || st;
-  const keys = () => [...[...chosen].flatMap(([st, set]) => (set.size ? [...set] : [st])), ...zips];
+  const keys = () => [...[...chosen].flatMap(([st, set]) => (set.size ? [...set] : [st]))];
 
   let stateData = null, turn = 0;
   const sort = h("select", { "aria-label": "Rank places by" }, Object.entries(SORTS).map(([k, label]) => h("option", { value: k }, label)));
   const search = (label) => h("input", { type: "search", placeholder: label, "aria-label": label });
   const stateSearch = search("Find a state"), countySearch = search("Find a county in the ticked states");
-  const benchmark = h("span", { class: "muted small" }), summary = h("div", { class: "small market-bar fit-chosen", role: "status" });
+  const benchmark = h("span", { class: "muted small" });
   const stateList = h("div", { class: "fit-list" }), countyList = h("div", { class: "fit-list" });
 
-  /** The selection as removable chips, kept below the lists so that they never move while you tick. */
-  function summarize() {
-    const chip = (label, remove) => h("span", { class: "market-chip" }, h("span", {}, label),
-      h("button", { type: "button", class: "market-x", "aria-label": `Remove ${label}`, onclick: () => { edit(remove, () => {}); syncGroups(); drawStates(); drawGroups(); } }, "×"));
-    const dropState = (st) => { chosen.delete(st); };
-    const dropCounty = (st, k) => { chosen.get(st).delete(k); if (!chosen.get(st).size) chosen.delete(st); };
-    const chips = [...chosen].flatMap(([st, set]) => {
-      const postal = states.find((s) => s.fips === st)?.postal || "";
-      if (!set.size) return [chip(`${nameOf(st)}, whole state`, () => dropState(st))];
-      return [...set].map((k) => chip(`${groups.get(st)?.rows?.find((r) => r.fips === k)?.name || "County"}, ${postal}`, () => dropCounty(st, k)));
-    });
-    zips.forEach((z) => chips.push(chip(`ZIP ${z.slice(1)}`, () => { zips.splice(zips.indexOf(z), 1); })));
-    summary.replaceChildren(h("strong", {}, `${chips.length} selected`), ...(chips.length ? chips
-      : [h("span", { class: "muted" }, "Tick a state to start. Until then, the results below keep your last selection.")]),
-    chips.length > 1 ? h("button", { type: "button", class: "small", onclick: () => { chosen.clear(); zips.length = 0; summarize(); syncGroups(); drawStates(); } }, "Clear all") : "");
-  }
-
-  /** Apply an edit, or undo it and say why if it passes the limit. Returns whether it was kept. */
+  /** Apply an edit, or undo it if it is refused. Returns whether it was kept. */
   function edit(change, undo) {
     change();
-    if (keys().length > MAX_MARKETS) {
-      undo();
-      summarize();
-      summary.prepend(h("strong", {}, `The limit is ${MAX_MARKETS} places. Untick some first.`));
-      return false;
-    }
-    summarize();
-    if (keys().length) onChange(keys());
-    return true;
+    if (onChange(keys()) !== false) return true;
+    undo();
+    return false;
   }
 
   const matches = (box, name) => name.toLowerCase().includes(box.value.trim().toLowerCase());
@@ -126,7 +98,6 @@ export function fitPicker({ states, markets, loadStates, loadCounties, onChange 
     }
     if (groups.get(st) !== g) return;
     drawGroups(); // bars share one scale across states
-    summarize(); // names are known now
   }
 
   /** Add a block for each newly ticked state and drop the ones that were unticked. */
@@ -165,14 +136,26 @@ export function fitPicker({ states, markets, loadStates, loadCounties, onChange 
   sort.addEventListener("change", () => { drawStates(); drawGroups(); });
   stateSearch.addEventListener("input", drawStates);
   countySearch.addEventListener("input", drawGroups);
-  const el = h("div", { class: "card", style: "margin-top:16px" },
-    h("div", { class: "card-head" }, h("h3", {}, "Choose places that fit"), h("span", { class: "muted small" }, "ranked by the ages and incomes ticked above")),
+  const el = h("div", {},
+    h("div", { class: "card-head" }, h("h3", {}, "Places"), h("span", { class: "muted small" }, "ranked by the ages and incomes ticked above. Nothing ticked means the whole United States.")),
     h("div", { class: "toolbar", style: "margin-bottom:10px" }, h("label", {}, h("span", { class: "muted small" }, "Rank by"), sort), benchmark),
     h("div", { class: "fit-cols" },
       h("div", {}, h("div", { class: "fit-step" }, "1. Tick states"), stateSearch, head("State"), stateList),
-      h("div", {}, h("div", { class: "fit-step" }, "2. Tick counties, or leave a state as a whole"), countySearch, head("County"), empty, countyList)),
-    summary);
-  syncGroups();
-  summarize();
-  return { el, refresh };
+      h("div", {}, h("div", { class: "fit-step" }, "2. Tick counties, or leave a state as a whole"), countySearch, head("County"), empty, countyList)));
+
+  /** Show a selection made elsewhere, such as a removed chip. */
+  function set(markets) {
+    const next = markets.filter((k) => isState(k) || isCounty(k));
+    if ([...next].sort().join() === keys().sort().join()) return;
+    chosen.clear();
+    for (const k of next) {
+      const st = k.slice(0, 2);
+      if (!chosen.has(st)) chosen.set(st, new Set());
+      if (isCounty(k)) chosen.get(st).add(k);
+    }
+    syncGroups();
+    drawStates();
+    drawGroups();
+  }
+  return { el, refresh, set };
 }
