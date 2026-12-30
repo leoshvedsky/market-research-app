@@ -1,5 +1,5 @@
 // Overview: headline demographics for the area, benchmarked against its state and the US.
-import { api, card, delta, downloadCSV, fmt, h, loading, table } from "../util.js";
+import { api, card, defineLink, delta, downloadCSV, fmt, h, loading, table } from "../util.js";
 import { groupedBars, legend } from "../charts.js";
 
 export const KPI_KEYS = ["population", "median_hh_income", "per_capita_income", "median_age",
@@ -44,7 +44,7 @@ export default async function overview(view, { params }) {
 
   view.append(h("div", { class: "grid cols-2", style: "margin-top:16px" },
     card("Race and ethnicity", "% of residents", legend(names), raceEl),
-    h("div", { class: "card" }, h("div", { class: "card-head" }, h("h3", {}, "All profile metrics"), csv), table(rows, cols))));
+    h("div", { class: "card" }, h("div", { class: "card-head" }, h("h3", {}, "All profile metrics"), defineLink("census", "What do these mean?"), csv), table(rows, cols))));
 
   groupedBars(ageEl, data.area.age.map((a) => a.band), all.map((p, i) => ({ name: names[i], values: p.age.map((a) => a.pct) })));
   groupedBars(incEl, data.area.income.map((a) => a.band), all.map((p, i) => ({ name: names[i], values: p.income.map((a) => a.pct) })));
