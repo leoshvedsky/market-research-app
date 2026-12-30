@@ -2,6 +2,7 @@
 // Published averages only. Market size within an area is on the Profiles tab.
 import { api, card, defineLink, downloadCSV, fmt, h, loading, store, table } from "../util.js";
 import { groupedBars, lineChart } from "../charts.js";
+import { priceLine } from "../prices.js";
 
 const REGION = 1, US = 2; // series colors: regional benchmark, US benchmark
 
@@ -25,13 +26,14 @@ async function householdSpending(box, params) {
   const saved = store.get("spendGood", "430130");
   const pick = h("select", { "aria-label": "Spending category" }, d.rows.map((r) =>
     h("option", { value: r.code, selected: r.code === saved }, r.label)));
-  const pickOut = h("p", { class: "muted small" });
+  const pickOut = h("p", { class: "muted small" }), priceOut = h("p", { class: "muted small" });
   const cols = [
     { key: "name", label: "Category" }, { key: "us", label: "US average", kind: "money" },
     ...(d.region ? [{ key: "region", label: `${d.region} average`, kind: "money" }] : []),
     { key: "top_income", label: "Households at $200k+", kind: "money" },
     { key: "top_ratio", label: "$200k+ vs average (times)", kind: "num" },
     { key: "us_change_pct", label: `US change from ${d.year - 1}`, kind: "pct" },
+    { key: "price_change_pct", label: `Its prices, change from ${d.year - 1}`, kind: "pct" },
   ];
   const rows = d.rows.map((r) => ({ ...r, name: r.part_of && r.part_of !== "TOTALEXP" ? `– ${r.label}` : r.label }));
 
@@ -40,13 +42,14 @@ async function householdSpending(box, params) {
       "To count the households you could sell to here, use the Profiles tab."),
     h("div", { class: "grid cols-2" },
       card("Spending by category", "$ per household per year; food is only in the table below", barsEl),
-      card("Who spends it?", "US $ per household, by household income", h("div", { class: "toolbar", style: "margin-bottom:4px" }, pick), pickOut, incEl)),
+      card("Who spends it?", "US $ per household, by household income", h("div", { class: "toolbar", style: "margin-bottom:4px" }, pick), pickOut, incEl, priceOut)),
     h("div", { class: "card", style: "margin-top:16px" },
       h("div", { class: "card-head" }, h("h3", {}, "All categories"),
         h("button", { onclick: () => downloadCSV(`us-household-spending-${d.year}.csv`, d.rows,
           [{ key: "label", label: "Category" }, ...cols.slice(1)]) }, "Download CSV")),
       table(rows, cols),
-      h("p", { class: "muted small" }, "Lines starting with a dash are part of a broader line above them, so do not add them twice.")));
+      h("p", { class: "muted small" }, "Lines starting with a dash are part of a broader line above them, so do not add them twice."),
+      h("p", { class: "muted small" }, `Prices come from the closest national CPI index for each category; prices overall rose ${fmt(d.overall_price_change_pct, "pct")}. Some indexes fit loosely: pick a category above, or see Trends, for which one is used.`)));
 
   groupedBars(barsEl, main.map((r) => r.label), [
     { name: "United States", values: main.map((r) => r.us), color: US },
@@ -57,6 +60,7 @@ async function householdSpending(box, params) {
     const r = d.rows.find((x) => x.code === pick.value);
     store.set("spendGood", r.code);
     pickOut.replaceChildren(`Households earning $200k or more spend ${fmt(r.top_ratio)} times the US average of ${fmt(r.us, "money")}. `, defineLink(`bls:${r.code}`));
+    priceOut.replaceChildren(`Its prices changed ${fmt(r.price_change_pct, "pct")} from ${d.year - 1}, against ${fmt(d.overall_price_change_pct, "pct")} overall. `, ...priceLine(r.price).filter(Boolean));
     groupedBars(incEl, d.brackets, [{ name: r.label, values: r.by_bracket, color: US }], { kind: "money" });
   };
   pick.addEventListener("change", drawIncome);

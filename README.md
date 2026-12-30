@@ -46,12 +46,12 @@ of scope for this version.
 - **Type-of-business filter:** drill down from sector to subsector, industry group, industry and specific business type (all ~1,900 NAICS codes), or search by name. Shared by the Customers, Profiles, Competition and Map tabs.
 - **Competition by industry:** a breakdown of every sub-category present in the area (click to drill in), with presets for common small businesses. Establishments, employees, average pay, establishments per 10,000 residents, size classes, plus businesses with no employees (Nonemployer Statistics).
 - **Maps and rankings:** 21 demographic metrics, competitor density or BEA per capita income, across all states or all counties in one or more states. Sortable tables.
-- **Spending over time (Trends):** 20 years of US household spending in each BLS category, with yearly change, total growth and compound annual growth rate (CAGR), as spent and after inflation. National averages only.
+- **Spending over time (Trends):** 20 years of US household spending in each BLS category, with yearly change, total growth and compound annual growth rate (CAGR): as spent, after overall inflation, and after the category's own price change. National averages only.
 - **Trends:** BLS monthly unemployment and labor force; BEA personal income, per capita income, population and GDP; FRED series with presets plus any series ID you type.
 - **Choose places by fit:** on Profiles, tick states and then counties inside each one. Both lists show the share and number of households that match your age and income filters, and re-rank when the filters change.
 - **Several markets at once:** press "Select several…" to tick any mix of states and counties (up to 50), or add them one by one with "+ Add market", ZIP codes included. Profiles and Customers add them up without counting overlaps twice; Map & rankings covers the counties of every selected state; Competition lists them with a total; Overview, Spending and Trends show the one you click. The selection is kept in the page address, so it can be bookmarked.
 - **Compare:** every selected market side by side.
-- **Glossary:** official definitions of every category in the app: BLS spending lines and job terms, Census measures, all 2,196 NAICS 2017 industries, and FRED's own notes for each series. Search it, or press "Definition" next to a category on the other tabs.
+- **Glossary:** official definitions of every category in the app: BLS spending lines and job terms, the CPI price index behind each spending line, Census measures, all 2,196 NAICS 2017 industries, and FRED's own notes for each series. Search it, or press "Definition" next to a category on the other tabs.
 - **CSV export** on every table, **light and dark themes**, shareable URLs (the area and tab live in the address bar).
 - **Fast and quota-friendly:** every agency response is cached on disk for 30 days (configurable).
 - **Keys stay private:** keys live in a git-ignored `.env` file and are used only by the local server.
@@ -178,9 +178,14 @@ tests/               offline tests with mocked APIs
   the app does not estimate them. Use Profiles to size the market inside an area.
 - **Consumer Expenditure data is bundled** and comes out once a year. After a release run
   `python scripts/update_cex.py` (add `--history` to refresh only the yearly figures behind the
-  20-year graph). CAGR uses only the first and last year. "After inflation" uses the all-items CPI-U,
-  not a price index for each category. BLS has no luggage or pet figures before 2010, so those two
+  20-year graph). CAGR uses only the first and last year. "After overall inflation" uses the all-items CPI-U; "after own price
+  change" uses the CPI index closest to each category (see below). BLS has no luggage or pet figures before 2010, so those two
   cover 13 and 15 years. Luggage is a small, noisy line; read its growth as rough.
+- **Price index for each category.** BLS matches single spending items to CPI items, not whole categories, so the choice
+  of index is this app's (`PRICE_INDEX` in `app/sources/spending.py`). Each is marked "Close match", "Broader index",
+  "Partial match" or "No CPI index", with the reason. Luggage uses "Miscellaneous personal goods" (SEGE), which also covers
+  stationery and infants' equipment, because BLS publishes no index for luggage alone. All indexes are national. BLS has no
+  October 2025 CPI, so 2025 averages 11 months.
 - **Consumer sentiment and retail sales are national.** There is no free county version.
 - **Google Trends** has no open API (the official one is a limited alpha) and refuses embedded
   charts to browsers without its cookies. The app opens the search on Google Trends for the

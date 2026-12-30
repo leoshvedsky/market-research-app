@@ -28,6 +28,17 @@ def test_every_spending_line_and_census_metric_is_defined():
             assert t["source"] in d["sources"] and t["where"]
 
 
+def test_every_price_index_is_described_and_linked_to_its_spending_lines():
+    d = client.get("/api/glossary").json()
+    cpi = {t["id"]: t for t in d["cpi"]}
+    assert set(cpi) == {m["code"] for m in d["price_map"]}  # nothing unused, nothing missing
+    assert [m["line"] for m in d["price_map"]] == [c["code"] for c in spending.CATEGORIES]
+    for t in cpi.values():
+        assert t["term"].endswith(f"({t['id']})") and (t["text"] or t.get("parts") or t.get("covers"))
+        assert t["source"] in d["sources"] and t["where"]
+    assert any("suitcases" in p["text"] for p in cpi["SEGE"]["parts"])
+
+
 def test_naics_manual_is_complete():
     entries = json.loads((ROOT / "app" / "data" / "naics.json").read_text(encoding="utf-8"))["entries"]
     levels = [census.naics_level(c) for c in entries]

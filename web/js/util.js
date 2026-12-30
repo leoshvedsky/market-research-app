@@ -34,7 +34,7 @@ export function fmt(value, kind = "num") {
   switch (kind) {
     case "money": return usd.format(value);
     case "money_compact": return "$" + compact.format(value);
-    case "pct": return nf1.format(value) + "%";
+    case "pct": return nf1.format(value).replace(/^-0$/, "0") + "%";
     case "count": return nf0.format(value);
     case "compact": return compact.format(value);
     default: return value && Math.abs(value) < 1 ? nfSmall.format(value) : nf1.format(value); // 0.043, not 0

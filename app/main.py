@@ -298,8 +298,8 @@ async def profiles_neighborhoods(ages: str, incomes: str, state: str, county: st
 # --------------------------------------------------------------------------- glossary
 @app.get("/api/glossary")
 async def glossary_terms() -> dict[str, Any]:
-    """BLS and Census definitions of the categories in the app, with their sources."""
-    return glossary.terms()
+    """BLS and Census definitions of the categories in the app, with their sources and price indexes."""
+    return {**glossary.terms(), "price_map": cex.price_map()}
 
 
 @app.get("/api/glossary/industries")
